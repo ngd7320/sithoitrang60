@@ -1,0 +1,15 @@
+# Du lieu kinh doanh rieng tu (KHONG BAO GIO day len GitHub)
+data/
+*.db.json
+
+# Thu muc build & thu vien cai dat
+node_modules/
+dist/
+dist-electron/
+
+# Tep tam & he dieu hanh
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

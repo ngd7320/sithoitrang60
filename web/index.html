@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sỉ Thời Trang 6.0 — Phần Mềm Quản Lý Bán Sỉ Quần Áo &amp; Công Nợ</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ec4899'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 16a5 5 0 0 1 5 5c0 2.1-1.3 3.9-3.2 4.6L32 27v2l18 11.5c2 1.3 1.1 4.5-1.3 4.5H15.3c-2.4 0-3.3-3.2-1.3-4.5L32 29' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style id="dynamic-page-style">@page { size: A4; margin: 10mm; }</style>
+</head>
+<body>
+  <div id="app-root" class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <!-- Fashion Hanger Icon -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5a2.2 2.2 0 1 1 2.2 2.2c0 1-.6 1.7-2.2 2.4V11"/>
+            <path d="M12 11 3.4 16.4A1.5 1.5 0 0 0 4.2 19h15.6a1.5 1.5 0 0 0 .8-2.6L12 11Z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name-row">
+            <div class="brand-name" id="sidebar-shop-name">Sỉ Thời Trang</div>
+            <span class="gen-pill">6.0</span>
+          </div>
+          <div class="brand-sub">Quản lý bán sỉ quần áo</div>
+        </div>
+      </div>
+
+      <div class="sidebar-cta">
+        <button class="btn btn-primary btn-block" id="btn-nav-new-invoice" data-nav="pos">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Lập hóa đơn sỉ quần áo</span>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <div class="nav-group-label">Bán sỉ thời trang</div>
+        <button class="nav-item active" data-nav="dashboard">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          <span>Tổng quan</span>
+        </button>
+        <button class="nav-item" data-nav="pos">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span>Lập hóa đơn sỉ</span>
+        </button>
+        <button class="nav-item" data-nav="invoices">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+          <span>Hóa đơn đã lưu - in</span>
+          <span class="nav-badge" id="badge-invoices">0</span>
+        </button>
+
+        <div class="nav-group-label">Mẫu hàng &amp; Khách sỉ</div>
+        <button class="nav-item" data-nav="products">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+          <span>Mẫu quần áo &amp; Giá shop</span>
+          <span class="nav-badge" id="badge-products">0</span>
+        </button>
+        <button class="nav-item" data-nav="customers">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Khách sỉ / Shop</span>
+          <span class="nav-badge" id="badge-customers">0</span>
+        </button>
+        <button class="nav-item" data-nav="discounts">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 5-14 14"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+          <span>Chiết khấu theo khách</span>
+        </button>
+
+        <div class="nav-group-label">Tài chính</div>
+        <button class="nav-item" data-nav="debt">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+          <span>Công nợ khách hàng</span>
+          <span class="nav-badge nav-badge-warn" id="badge-debt">0</span>
+        </button>
+        <button class="nav-item" data-nav="reports">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Phân tích tổng hợp</span>
+        </button>
+
+        <div class="nav-group-label">Hệ thống</div>
+        <button class="nav-item" data-nav="settings">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          <span>Cài đặt &amp; Sao lưu</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="storage-pill" id="storage-status-pill" title="Trạng thái lưu dữ liệu">
+          <span class="status-dot"></span>
+          <span id="storage-status-text">Đang kết nối...</span>
+        </div>
+        <button class="btn-exit-app hidden" id="btn-exit-server" title="Tắt máy chủ nền và thoát phần mềm">
+          Thoát phần mềm
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn-icon mobile-menu-btn" id="btn-toggle-sidebar" title="Thu gọn/Mở menu">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+          </button>
+          <div style="min-width:0;">
+            <h1 class="page-title" id="page-title">Tổng quan</h1>
+            <div class="page-subtitle" id="page-subtitle">Quản lý mẫu quần áo, nhiều mức chiết khấu, hóa đơn &amp; công nợ</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="cmd-trigger" id="btn-open-cmd" title="Tìm nhanh mẫu quần áo, khách sỉ, hóa đơn (Ctrl+K)">
+            <svg class="ico" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>Tìm nhanh mẫu, khách...</span>
+            <span class="cmd-kbd">Ctrl+K</span>
+          </button>
+
+          <button type="button" class="btn btn-soft-primary btn-xs hidden" id="btn-update-pill" title="Có phiên bản mới — bấm để cập nhật tự động">
+            <span>⬆</span>
+            <span id="update-pill-label">Bản mới</span>
+          </button>
+
+          <button type="button" class="theme-toggle-btn" id="btn-toggle-theme" title="Chuyển chế độ giao diện Sáng Studio 6.0 / Tối Haute-Tech 6.0">
+            <span id="theme-toggle-icon">☀</span>
+            <span id="theme-toggle-label">Sáng 6.0</span>
+          </button>
+
+          <span class="save-indicator" id="save-indicator">Đã lưu</span>
+
+          <button class="btn btn-outline btn-sm" id="btn-quick-debt">
+            <span>Thu / Cộng nợ</span>
+          </button>
+          <button class="btn btn-primary btn-sm" id="btn-quick-pos">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Hóa đơn (F2)</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content" id="main-view">
+        <div class="loading-state">Đang khởi động Sỉ Thời Trang 6.0...</div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Command Palette, Modal & Toast Roots -->
+  <div id="cmd-root"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-container"></div>
+
+  <!-- Print Area (Luôn in chuẩn nền trắng chữ đen) -->
+  <div id="print-root"></div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/discounts.js"></script>
+  <script src="js/excel-import.js"></script>
+  <script src="js/updater.js"></script>
+  <script src="js/print.js"></script>
+  <script src="js/views-dashboard.js"></script>
+  <script src="js/views-products.js"></script>
+  <script src="js/views-customers.js"></script>
+  <script src="js/views-pos.js"></script>
+  <script src="js/views-invoices.js"></script>
+  <script src="js/views-debt.js"></script>
+  <script src="js/views-reports.js"></script>
+  <script src="js/views-settings.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "version": "6.1.0",
+  "channel": "stable",
+  "releaseBaseUrl": "https://github.com/ngd7320/sithoitrang60/releases/latest/download",
+  "comment": "Moi khi muon phat hanh ban cap nhat tu xa: tang so version o day (va ghi chu trong version.json), commit + day tag (VD: v6.2.0) len GitHub — GitHub Actions se tu dong build & dang file .exe, .zip va latest.json cho toan bo may khach hang."
+}

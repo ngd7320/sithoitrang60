@@ -1,0 +1,54 @@
+{
+  "name": "si-thoi-trang-60",
+  "version": "6.0.0",
+  "description": "Sỉ Thời Trang 6.0 — Phần mềm Desktop Quản Lý Bán Sỉ Quần Áo, Nhiều Mức Chiết Khấu & Công Nợ",
+  "main": "electron/main.js",
+  "author": "Sỉ Thời Trang 6.0",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "icon": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tao-icon.ps1",
+    "build:win": "npm run icon && electron-builder --win nsis",
+    "build:portable": "npm run icon && electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "vn.sithoitrang.desktop60",
+    "productName": "Si Thoi Trang 6.0",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "electron/**/*",
+      "server/server.js",
+      "web/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/siquanao60.ico",
+      "artifactName": "SiThoiTrang60_Electron_Setup_${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "SiThoiTrang60_Portable_${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Si Thoi Trang 6.0",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

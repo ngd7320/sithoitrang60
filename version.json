@@ -1,0 +1,14 @@
+{
+  "appName": "Sỉ Thời Trang 6.0",
+  "version": "6.1.0",
+  "buildDate": "2026-12-16",
+  "channel": "stable",
+  "defaultManifestUrl": "https://github.com/ngd7320/sithoitrang60/releases/latest/download/latest.json",
+  "notes": [
+    "Chuẩn hóa 100% quy trình bán sỉ quần áo theo RI (Số ri × Cái/ri × Đơn giá, tự suy đầu mã 1..7)",
+    "Hỗ trợ kép 2 chế độ giá thực tế: Giá Chuẩn +/- theo Hãng (WINBO/SUMI) và Giá Shop trừ VNĐ/cái (YORI)",
+    "Nhập dữ liệu trực tiếp từ file Excel (.xlsm / .xlsx) như hoadon24.xlsm, YORI24.xlsm không cần xuất CSV",
+    "Thêm Bảng Phân Tích Tổng Hợp 6.0 đa chiều (Hãng, Đầu mã Size Ri, Ma trận Khách × Hãng, Xu hướng Tháng, VIP ABC)",
+    "Tích hợp Cập nhật phần mềm từ xa (OTA) 1-click & vá nhanh từ file .zip gửi Zalo — giữ nguyên 100% dữ liệu data\\"
+  ]
+}

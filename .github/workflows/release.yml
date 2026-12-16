@@ -1,0 +1,49 @@
+name: Build & Publish Remote Update Release (Windows)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'So phien ban phat hanh (VD: 6.1.0 — de trong se lay theo version.json)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Setup EXE, Portable ZIP & latest.json
+        shell: powershell
+        run: |
+          $baseUrl = "https://github.com/${{ github.repository }}/releases/latest/download"
+          $ver = "${{ github.event.inputs.version }}"
+          if ([string]::IsNullOrWhiteSpace($ver) -and "${{ github.ref_type }}" -eq "tag") {
+            $ver = "${{ github.ref_name }}" -replace '^[vV]', ''
+          }
+          if ([string]::IsNullOrWhiteSpace($ver)) {
+            $vj = Get-Content -LiteralPath "version.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+            $ver = [string]$vj.version
+          }
+          Write-Host "Building Sỉ Thời Trang 6.0 v$ver (OTA BaseUrl: $baseUrl)"
+          & ".\scripts\dong-goi-exe.ps1" -Version $ver -BaseUrl $baseUrl -NoExplorer
+          "RELEASE_TAG=v$ver" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Create / Update GitHub Release for Remote OTA Updates
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: "Sỉ Thời Trang 6.0 (${{ env.RELEASE_TAG }})"
+          generate_release_notes: true
+          files: |
+            dist/SiThoiTrang60_Setup.exe
+            dist/SiThoiTrang60_Portable.zip
+            dist/latest.json
