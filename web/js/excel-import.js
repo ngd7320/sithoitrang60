@@ -678,6 +678,7 @@
           Object.assign({}, inv, {
             id: U.uid('inv'),
             customerId: cus ? cus.id : null,
+            customerCode: cus ? cus.code || '' : '',
             customerPhone: cus ? cus.phone || '' : '',
             customerAddress: cus ? cus.address || '' : '',
             items: linkedItems,

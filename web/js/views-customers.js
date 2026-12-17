@@ -184,14 +184,10 @@
     `;
 
     const searchEl = container.querySelector('#cus-search');
-    searchEl.addEventListener('input', (e) => {
-      cusState.search = e.target.value;
+    U.bindImeSearch(searchEl, (val, meta) => {
+      cusState.search = val;
       renderCustomers(container);
-      const re = container.querySelector('#cus-search');
-      if (re) {
-        re.focus();
-        re.setSelectionRange(re.value.length, re.value.length);
-      }
+      U.restoreInputFocus(container, '#cus-search', meta);
     });
     container.querySelector('#cus-debt-filter').addEventListener('change', (e) => {
       cusState.debtFilter = e.target.value;
@@ -925,15 +921,11 @@
 
     // Bind Product Filter & Pagination
     const searchEl = container.querySelector('#disc-prod-search');
-    searchEl.addEventListener('input', (e) => {
-      discState.productSearch = e.target.value;
+    U.bindImeSearch(searchEl, (val, meta) => {
+      discState.productSearch = val;
       discState.page = 1;
       renderDiscounts(container);
-      const re = container.querySelector('#disc-prod-search');
-      if (re) {
-        re.focus();
-        re.setSelectionRange(re.value.length, re.value.length);
-      }
+      U.restoreInputFocus(container, '#disc-prod-search', meta);
     });
     container.querySelector('#disc-brand-filter').addEventListener('change', (e) => {
       discState.brandFilter = e.target.value;

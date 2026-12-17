@@ -395,6 +395,60 @@
     return roundToStep(raw, rule.roundStep);
   }
 
+  // Tiện ích gắn ô tìm kiếm an toàn cho bộ gõ tiếng Việt (UniKey/EVKey/Telex/VNI) — không làm mất dấu khi đang gõ
+  function bindImeSearch(inputEl, onCommit, delayMs = 260) {
+    if (!inputEl) return;
+    let timer = null;
+    let composing = false;
+    const commit = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      const val = inputEl.value;
+      const selStart = inputEl.selectionStart;
+      const selEnd = inputEl.selectionEnd;
+      const wasFocused = document.activeElement === inputEl;
+      onCommit(val, { selStart, selEnd, wasFocused });
+    };
+    inputEl.addEventListener('compositionstart', () => {
+      composing = true;
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    });
+    inputEl.addEventListener('compositionend', () => {
+      composing = false;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(commit, 90);
+    });
+    inputEl.addEventListener('input', (e) => {
+      if (composing || (e && e.isComposing)) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(commit, delayMs);
+    });
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !composing && !e.isComposing) {
+        e.preventDefault();
+        commit();
+      }
+    });
+  }
+
+  function restoreInputFocus(container, selector, meta) {
+    if (!meta || !meta.wasFocused) return;
+    const el = container.querySelector(selector);
+    if (!el) return;
+    el.focus();
+    try {
+      const len = el.value.length;
+      const s = typeof meta.selStart === 'number' ? Math.min(len, meta.selStart) : len;
+      const e = typeof meta.selEnd === 'number' ? Math.min(len, meta.selEnd) : s;
+      el.setSelectionRange(s, e);
+    } catch (_) {}
+  }
+
   SiPro.Utils = {
     DEFAULT_RI_PREFIX_MAP,
     KNOWN_BRANDS,
@@ -426,5 +480,7 @@
     getPricingRule,
     calcShopPriceFromCost,
     calcCostPriceFromShop,
+    bindImeSearch,
+    restoreInputFocus,
   };
 })(window);

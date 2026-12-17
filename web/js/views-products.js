@@ -217,7 +217,7 @@
         <div class="toolbar-group">
           <div class="tabs">
             <button class="tab-btn ${uiState.viewMode === 'table' ? 'active' : ''}" data-viewmode="table">Bảng sửa giá nhanh</button>
-            <button class="tab-btn ${uiState.viewMode === 'grid' ? 'active' : ''}" data-viewmode="grid">Lookbook ảnh</button>
+            <button class="tab-btn ${uiState.viewMode === 'grid' ? 'active' : ''}" data-viewmode="grid">Xem dạng thẻ ảnh</button>
           </div>
           <button class="btn btn-soft-primary btn-sm" id="btn-prod-xlsm-import" title="Đọc trực tiếp file hoadon24.xlsm, YORI24.xlsm, luudo.xlsm...">📥 Nhập Excel (.xlsm)</button>
           <button class="btn btn-outline btn-sm" id="btn-prod-csv-import">Nhập CSV</button>
@@ -715,15 +715,11 @@
     });
 
     const searchEl = container.querySelector('#prod-search');
-    searchEl.addEventListener('input', (e) => {
-      uiState.search = e.target.value;
+    U.bindImeSearch(searchEl, (val, meta) => {
+      uiState.search = val;
       uiState.page = 1;
       renderProducts(container);
-      const re = container.querySelector('#prod-search');
-      if (re) {
-        re.focus();
-        re.setSelectionRange(re.value.length, re.value.length);
-      }
+      U.restoreInputFocus(container, '#prod-search', meta);
     });
 
     container.querySelector('#prod-brand-filter').addEventListener('change', (e) => {

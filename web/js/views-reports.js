@@ -154,6 +154,7 @@
     let totalPiecesSold = 0;
     let paidAtInvoices = 0;
     let matchedInvoiceCount = 0;
+    const missingCostSkus = new Set();
 
     const prodMap = {};
     const cusMap = {};
@@ -285,6 +286,9 @@
             : matchedProd
             ? Number(matchedProd.importPrice) || 0
             : 0;
+        if (unitCost <= 0 && m.pieces > 0) {
+          missingCostSkus.add(String(it.productCode || it.productName || 'UNKNOWN').toUpperCase());
+        }
         const lineCogs = Math.round(m.pieces * unitCost);
         const lineShareExtra = itemsSum > 0 ? Math.round((extraDisc * (Number(it.lineTotal) || 0)) / itemsSum) : 0;
         const lineRev = Math.max(0, (Number(it.lineTotal) || 0) - lineShareExtra);
@@ -565,6 +569,7 @@
       totalCogs,
       grossProfit,
       grossMargin,
+      missingCostCount: missingCostSkus.size,
       totalDiscount,
       paidAtInvoices,
       debtPaymentsInPeriod,
@@ -673,7 +678,10 @@
             </div>
           </div>
           <div class="kpi-value ${rep.grossProfit >= 0 ? 'text-success' : 'text-danger'}">${U.formatVND(rep.grossProfit)}</div>
-          <div class="kpi-sub">Tỷ suất: <strong>${rep.grossMargin.toFixed(1)}%</strong> • Giá chuẩn: ${formatCompactMoney(rep.totalCogs)}</div>
+          <div class="kpi-sub">
+            Tỷ suất: <strong>${rep.grossMargin.toFixed(1)}%</strong> • Giá chuẩn: ${formatCompactMoney(rep.totalCogs)}
+            ${rep.missingCostCount > 0 ? `<div class="text-warning" style="font-size:11px; margin-top:2px;">⚠ ${rep.missingCostCount} mẫu chưa nhập Giá chuẩn (lãi tạm tính có thể cao hơn thực tế)</div>` : ''}
+          </div>
         </div>
 
         <div class="kpi-card">

@@ -126,14 +126,10 @@
 
     if (debtState.tab === 'summary') {
       const searchEl = container.querySelector('#debt-search');
-      searchEl.addEventListener('input', (e) => {
-        debtState.search = e.target.value;
+      U.bindImeSearch(searchEl, (val, meta) => {
+        debtState.search = val;
         renderDebt(container);
-        const re = container.querySelector('#debt-search');
-        if (re) {
-          re.focus();
-          re.setSelectionRange(re.value.length, re.value.length);
-        }
+        U.restoreInputFocus(container, '#debt-search', meta);
       });
       container.querySelector('#debt-filter-status').addEventListener('change', (e) => {
         debtState.filterStatus = e.target.value;
@@ -863,8 +859,7 @@
       `  (${U.docSoTienViet(debt)})`,
     ];
     if (bankLine) {
-      lines.push(`• Thông tin chuyển khoản: ${bankLine}`);
-      lines.push(`• Nội dung CK: TT CONG NO ${cus.code}`);
+      lines.push(`• Tài khoản nhận thanh toán: ${bankLine}`);
     }
     lines.push('Cảm ơn Quý khách đã luôn đồng hành!');
     const text = lines.join('\n');

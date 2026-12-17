@@ -82,11 +82,12 @@
       ? `
         <div class="alert-banner alert-teal">
           <div>
-            <strong>Đang hiển thị dữ liệu mẫu Sỉ Quần Áo Trẻ Em (WINBO / SUMI / YORI)</strong> với công thức <code>Số ri × Cái/ri × Đơn giá</code> &amp; tự suy Cái/ri theo đầu mã <code>1..7</code>.
-            Bạn có thể bấm <strong>"📥 Nhập từ Excel (.xlsm)"</strong> để đưa ngay dữ liệu thật từ <code>hoadon24.xlsm</code> / <code>YORI24.xlsm</code> vào dùng luôn!
+            <strong>Chào mừng bạn đến với Sỉ Thời Trang 6.0!</strong> Hiện đang có sẵn dữ liệu mẫu để bạn xem thử.
+            Bạn có thể xem <strong>Hướng dẫn sử dụng (4 bước)</strong>, bấm <strong>"📥 Nhập Excel (.xlsm)"</strong> để đưa ngay file kho cũ vào, hoặc xóa dữ liệu mẫu để bắt đầu dùng thật.
           </div>
-          <div class="flex gap-2" style="flex-shrink:0;">
+          <div class="flex gap-2" style="flex-shrink:0; flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" id="btn-dash-xlsm">📥 Nhập Excel (.xlsm)</button>
+            <button class="btn btn-outline btn-sm" data-dash-action="guide">📖 Hướng dẫn 4 bước</button>
             <button class="btn btn-outline btn-sm" id="btn-dash-clear-demo">Xóa dữ liệu mẫu</button>
           </div>
         </div>
@@ -153,6 +154,7 @@
             <button class="btn btn-soft-blue btn-sm" data-dash-action="reports">📊 Phân tích tổng hợp</button>
             <button class="btn btn-outline btn-sm" data-dash-action="debt-pay">Thu nợ khách</button>
             <button class="btn btn-outline btn-sm" data-dash-action="debt-add">+ Cộng nợ</button>
+            <button class="btn btn-ghost btn-sm" data-dash-action="guide">📖 Hướng dẫn sử dụng</button>
           </div>
         </div>
       </div>
@@ -313,6 +315,7 @@
         else if (act === 'goto-invoices') App.navigate('invoices');
         else if (act === 'discounts') App.navigate('discounts');
         else if (act === 'reports') App.navigate('reports');
+        else if (act === 'guide') App.navigate('guide');
         else if (act === 'add-product') SiPro.Views.openProductModal(null);
         else if (act === 'debt-pay') SiPro.Views.openDebtAdjustModal('payment', null);
         else if (act === 'debt-add') SiPro.Views.openDebtAdjustModal('debt_add', null);

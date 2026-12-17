@@ -1011,13 +1011,142 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 .print-preview-stage { background: #2d263d; padding: 18px; border-radius: 12px; max-height: 62vh; overflow: auto; display: flex; justify-content: center; }
 .print-sheet { background: #ffffff !important; color: #000000 !important; font-family: "Segoe UI", Arial, sans-serif; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); }
 .print-sheet * { color: inherit; }
-.print-sheet.format-a4 { width: 210mm; padding: 12mm; font-size: 12.5px; }
-.print-sheet.format-a5_landscape { width: 210mm; padding: 7mm 9mm; font-size: 11.5px; }
+.print-sheet.format-a4 { width: 210mm; padding: 10mm 12mm; font-size: 12px; }
+.print-sheet.format-a5_landscape { width: 210mm; padding: 6mm 8mm; font-size: 11.5px; }
 .print-sheet.format-a5_landscape .print-table th,
-.print-sheet.format-a5_landscape .print-table td { padding: 3.5px 5px; }
-.print-sheet.format-a5_landscape .print-sign-space { height: 34px; }
-.print-sheet.format-a5 { width: 148mm; padding: 9mm; font-size: 11.5px; }
+.print-sheet.format-a5_landscape .print-table td { padding: 3px 5px; }
+.print-sheet.format-a5_landscape .print-sign-space { height: 28px; }
+.print-sheet.format-a5 { width: 148mm; padding: 8mm; font-size: 11px; }
 .print-sheet.format-k80 { width: 80mm; padding: 4mm; font-size: 11px; }
+
+/* Mẫu hóa đơn chuẩn kho (khớp đúng bố cục Excel giấy ngang YORI KIDS / WINBOKIDS) */
+.inv-form-banner {
+  display: grid;
+  grid-template-columns: 44% 56%;
+  align-items: center;
+  border-bottom: 1.5px solid #111;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  gap: 8px;
+}
+.inv-form-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.inv-form-logo {
+  max-height: 50px;
+  max-width: 72px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.inv-form-brand-name {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+.inv-form-brand-tag {
+  font-family: "Segoe Script", "Brush Script MT", Georgia, serif;
+  font-style: italic;
+  font-size: 12px;
+  color: #222;
+  margin-top: 1px;
+}
+.inv-form-title {
+  text-align: center;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.inv-form-meta {
+  display: grid;
+  grid-template-columns: 56% 44%;
+  gap: 2px 14px;
+  margin-bottom: 7px;
+  font-size: 11.5px;
+}
+.inv-form-meta-row {
+  display: flex;
+  gap: 6px;
+  padding: 1.5px 0;
+  border-bottom: 1px dotted #d1d5db;
+}
+.inv-form-meta-label {
+  font-weight: 700;
+  white-space: nowrap;
+  min-width: 104px;
+}
+.inv-form-meta-label-r {
+  font-weight: 700;
+  white-space: nowrap;
+  min-width: 68px;
+}
+.inv-form-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1.5px solid #000;
+  margin-bottom: 6px;
+}
+.inv-form-table th {
+  border: 1px solid #000;
+  border-bottom: 1.5px solid #000;
+  background: #ffffff !important;
+  color: #000 !important;
+  font-weight: 800;
+  text-align: center;
+  padding: 5px 4px;
+  white-space: nowrap;
+}
+.inv-form-table td {
+  border-left: 1px solid #000;
+  border-right: 1px solid #000;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 3.5px 5px;
+  height: 21px;
+  vertical-align: middle;
+}
+.inv-form-table tbody tr:last-child td {
+  border-bottom: 1.5px solid #000;
+}
+.inv-form-footer-grid {
+  display: grid;
+  grid-template-columns: 52% 48%;
+  gap: 6px 14px;
+  align-items: start;
+  margin-top: 4px;
+}
+.inv-form-sum-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.inv-form-sum-table td {
+  padding: 2px 4px;
+}
+.inv-form-sum-table tr.sum-bold td {
+  font-weight: 800;
+  font-size: 13px;
+}
+.inv-form-words {
+  margin: 6px 0 4px;
+  padding: 3px 0;
+  border-bottom: 1px dashed #9ca3af;
+  font-size: 11.5px;
+}
+.inv-form-signs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 8px;
+  text-align: center;
+  font-size: 12px;
+}
+.inv-form-sign-space { height: 34px; }
+.print-sheet.format-a4 .inv-form-sign-space { height: 48px; }
 
 .print-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 10px; gap: 10px; }
 .print-shop-name { font-size: 16px; font-weight: 800; text-transform: uppercase; }

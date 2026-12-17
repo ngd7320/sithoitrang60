@@ -323,6 +323,13 @@
                             <td class="text-right nowrap">
                               <button class="btn btn-outline btn-xs" data-inv-view="${inv.id}">Xem</button>
                               <button class="btn btn-soft-blue btn-xs" data-inv-print="${inv.id}">${inv.printCount > 0 ? 'In lại' : 'In HĐ'}</button>
+                              ${
+                                (inv.status === 'saved' || inv.status === 'printed') &&
+                                inv.customerId &&
+                                (Number(inv.remainingInvoiceAmount) > 0 || Number(inv.newTotalDebt) > 0)
+                                  ? `<button class="btn btn-soft-primary btn-xs" data-inv-pay="${inv.customerId}" title="Ghi nhận khách thanh toán công nợ">Thu tiền</button>`
+                                  : ''
+                              }
                               <button class="btn btn-outline btn-xs" data-inv-dup="${inv.id}" title="Tạo nhanh hóa đơn mới giống đơn này">Lặp lại</button>
                               ${inv.status === 'draft' ? `<button class="btn btn-soft-primary btn-xs" data-inv-edit="${inv.id}">Sửa nháp</button>` : ''}
                               ${
@@ -352,15 +359,11 @@
 
     // Bind filters & pagination
     const searchEl = container.querySelector('#inv-search');
-    searchEl.addEventListener('input', (e) => {
-      invState.search = e.target.value;
+    U.bindImeSearch(searchEl, (val, meta) => {
+      invState.search = val;
       invState.page = 1;
       renderInvoiceListTab(container);
-      const re = container.querySelector('#inv-search');
-      if (re) {
-        re.focus();
-        re.setSelectionRange(re.value.length, re.value.length);
-      }
+      U.restoreInputFocus(container, '#inv-search', meta);
     });
     container.querySelector('#inv-status').addEventListener('change', (e) => {
       invState.status = e.target.value;
@@ -426,6 +429,9 @@
     });
     container.querySelectorAll('[data-inv-print]').forEach((b) => {
       b.addEventListener('click', () => printInvoiceById(b.dataset.invPrint));
+    });
+    container.querySelectorAll('[data-inv-pay]').forEach((b) => {
+      b.addEventListener('click', () => SiPro.Views.openDebtAdjustModal('payment', b.dataset.invPay));
     });
     container.querySelectorAll('[data-inv-dup]').forEach((b) => {
       b.addEventListener('click', () => SiPro.Views.duplicateInvoiceToPos(b.dataset.invDup));
@@ -816,8 +822,9 @@
             <td class="text-center num font-bold">${U.formatQty(m.ri)}</td>
             <td class="text-center num">${m.piecesPerRi}</td>
             <td class="text-right num font-semibold">${U.formatNum(unitPrice)}đ</td>
-            <td class="text-right num text-muted">${shopPrice > 0 ? U.formatNum(shopPrice) + 'đ' : '—'}</td>
             <td class="text-right num font-bold text-primary">${U.formatVND(it.lineTotal)}</td>
+            <td class="text-right num text-muted">${shopPrice > 0 ? U.formatNum(shopPrice) + 'đ' : '—'}</td>
+            <td style="font-size:12px;">${U.escapeHtml(it.variantNote || '')}</td>
           </tr>
         `;
       })
@@ -852,9 +859,10 @@
               <th>Tên quần áo • Quy tắc giá / Ghi chú</th>
               <th class="text-center" style="width:62px;">Số ri</th>
               <th class="text-center" style="width:58px;">Cái/ri</th>
-              <th class="text-right" style="width:96px;">Đơn giá</th>
-              <th class="text-right" style="width:92px;">Giá Shop</th>
-              <th class="text-right" style="width:116px;">Thành tiền</th>
+              <th class="text-right" style="width:94px;">Đơn giá</th>
+              <th class="text-right" style="width:112px;">Thành tiền</th>
+              <th class="text-right" style="width:88px;">Giá shop</th>
+              <th style="width:110px;">Ghi chú</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>

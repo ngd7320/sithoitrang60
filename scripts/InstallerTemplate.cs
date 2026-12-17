@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Trình cài đặt phần mềm quản lý bán sỉ quần áo Sỉ Thời Trang 6.0")]
 [assembly: AssemblyCompany("Sỉ Thời Trang 6.0")]
 [assembly: AssemblyProduct("Sỉ Thời Trang 6.0")]
-[assembly: AssemblyVersion("6.0.0.0")]
-[assembly: AssemblyFileVersion("6.0.0.0")]
+[assembly: AssemblyVersion("6.2.0.0")]
+[assembly: AssemblyFileVersion("6.2.0.0")]
 
 namespace SiThoiTrang60Setup
 {

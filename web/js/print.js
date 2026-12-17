@@ -112,181 +112,275 @@
     const U = SiPro.Utils;
     const format = (options && options.format) || settings.defaultPrintFormat || 'a5_landscape';
     const showDebt = options && options.showDebt !== undefined ? options.showDebt : settings.showDebtOnInvoice !== false;
-    const showQr = options && options.showQr !== undefined ? options.showQr : settings.showQrOnInvoice !== false;
     const showShopPrice =
       options && options.showShopPrice !== undefined ? options.showShopPrice : settings.showShopPriceOnInvoice !== false;
     const isK80 = format === 'k80';
 
+    // Tự động lấy Mã khách hàng từ danh sách khách nếu hóa đơn cũ chưa lưu customerCode
+    let customerCode = invoice.customerCode || '';
+    let customerContact = [invoice.customerPhone, invoice.customerAddress].filter(Boolean).join(' • ');
+    if ((!customerCode || !customerContact) && invoice.customerId && SiPro.App && SiPro.App.db) {
+      const foundCus = (SiPro.App.db.customers || []).find((c) => c.id === invoice.customerId);
+      if (foundCus) {
+        if (!customerCode) customerCode = foundCus.code || '';
+        if (!customerContact) customerContact = [foundCus.phone, foundCus.address].filter(Boolean).join(' • ');
+      }
+    }
+
     let calcTotalRi = 0;
     let calcTotalPieces = 0;
+    let calcItemsSum = 0;
+    const rawItems = invoice.items || [];
 
-    const itemsRows = (invoice.items || [])
-      .map((it, idx) => {
-        const ri = Number(it.ri !== undefined ? it.ri : it.qty) || 0;
-        const ppr = Math.max(1, Number(it.piecesPerRi) || 1);
-        const pieces = Number(it.totalPieces) || Math.round(ri * ppr * 100) / 100;
-        const shopPrice = Number(it.shopPrice) || Number(it.unitPrice) || 0;
-        calcTotalRi += ri;
-        calcTotalPieces += pieces;
+    const itemRowHtmlList = rawItems.map((it, idx) => {
+      const ri = Number(it.ri !== undefined ? it.ri : it.qty) || 0;
+      const ppr = Math.max(1, Number(it.piecesPerRi) || 1);
+      const pieces = Number(it.totalPieces) || Math.round(ri * ppr * 100) / 100;
+      const shopPrice = Number(it.shopPrice) || Number(it.unitPrice) || 0;
+      const lineTotal = Math.round(Number(it.lineTotal) || 0);
+      calcTotalRi += ri;
+      calcTotalPieces += pieces;
+      calcItemsSum += lineTotal;
 
-        if (isK80) {
-          return `
-            <tr>
-              <td colspan="3" style="border-bottom:none; padding-bottom:1px;">
-                <strong>${U.escapeHtml(it.productCode)}</strong> — ${U.escapeHtml(it.productName)}
-                ${it.variantNote ? `<div style="font-size:10px;color:#444;font-style:italic;">${U.escapeHtml(it.variantNote)}</div>` : ''}
-              </td>
-            </tr>
-            <tr>
-              <td style="border-top:none; padding-top:0;">${U.formatQty(ri)} ri × ${ppr} cái × ${U.formatNum(it.finalUnitPrice)}</td>
-              <td style="border-top:none; padding-top:0;" class="text-right">${showShopPrice && shopPrice > 0 ? 'GS ' + U.formatNum(shopPrice) : ''}</td>
-              <td style="border-top:none; padding-top:0;" class="text-right font-bold">${U.formatNum(it.lineTotal)}</td>
-            </tr>
-          `;
-        }
-
+      if (isK80) {
         return `
           <tr>
-            <td class="text-center">${idx + 1}</td>
-            <td class="nowrap font-mono" style="font-weight:700;">${U.escapeHtml(it.productCode)}</td>
-            <td><div style="font-weight:600;">${U.escapeHtml(it.productName)}</div></td>
-            <td class="text-center num font-bold">${U.formatQty(ri)}</td>
-            <td class="text-center num">${ppr}</td>
-            <td class="text-right num font-bold">${U.formatNum(it.finalUnitPrice)}</td>
-            ${showShopPrice ? `<td class="text-right num">${shopPrice > 0 ? U.formatNum(shopPrice) : '—'}</td>` : ''}
-            <td class="text-right num font-bold">${U.formatNum(it.lineTotal)}</td>
-            <td style="font-size:10.5px;">${U.escapeHtml(it.variantNote || '')}</td>
+            <td colspan="3" style="border-bottom:none; padding-bottom:1px;">
+              <strong>${U.escapeHtml(it.productCode)}</strong> — ${U.escapeHtml(it.productName)}
+              ${it.variantNote ? `<div style="font-size:10px;color:#444;font-style:italic;">${U.escapeHtml(it.variantNote)}</div>` : ''}
+            </td>
+          </tr>
+          <tr>
+            <td style="border-top:none; padding-top:0;">${U.formatQty(ri)} ri × ${ppr} cái × ${U.formatNum(it.finalUnitPrice)}</td>
+            <td style="border-top:none; padding-top:0;" class="text-right">${showShopPrice && shopPrice > 0 ? 'GS ' + U.formatNum(shopPrice) : ''}</td>
+            <td style="border-top:none; padding-top:0;" class="text-right font-bold">${U.formatNum(lineTotal)}</td>
           </tr>
         `;
-      })
-      .join('');
+      }
+
+      // Đúng thứ tự cột chuẩn theo mẫu hóa đơn thực tế:
+      // STT | Mã hàng | Tên quần áo | Số ri | Cái/ri | Đơn giá | Thành tiền | Giá shop | Ghi chú
+      return `
+        <tr>
+          <td class="text-center num">${idx + 1}</td>
+          <td class="nowrap font-mono" style="font-weight:700;">${U.escapeHtml(it.productCode)}</td>
+          <td>${U.escapeHtml(it.productName)}</td>
+          <td class="text-center num font-bold">${U.formatQty(ri)}</td>
+          <td class="text-center num">${ppr}</td>
+          <td class="text-right num">${U.formatNum(it.finalUnitPrice)}</td>
+          <td class="text-right num font-bold">${U.formatNum(lineTotal)}</td>
+          ${showShopPrice ? `<td class="text-right num">${shopPrice > 0 ? U.formatNum(shopPrice) : ''}</td>` : ''}
+          <td style="font-size:10.5px;">${U.escapeHtml(it.variantNote || '')}</td>
+        </tr>
+      `;
+    });
+
+    // Trên khổ giấy A5 Ngang / A4 / A5 Dọc: bổ sung dòng trống đánh số tới tối thiểu 10 dòng giống đúng biểu mẫu thực tế
+    if (!isK80 && rawItems.length < 10) {
+      for (let r = rawItems.length + 1; r <= 10; r++) {
+        itemRowHtmlList.push(`
+          <tr>
+            <td class="text-center num">${r}</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            ${showShopPrice ? '<td></td>' : ''}
+            <td></td>
+          </tr>
+        `);
+      }
+    }
+    const itemsRows = itemRowHtmlList.join('');
 
     const totalRi = Number(invoice.totalRi) || Math.round(calcTotalRi * 100) / 100;
     const totalPieces = Number(invoice.totalPieces) || Math.round(calcTotalPieces * 100) / 100;
+    const extraDiscAmt = Math.max(0, Math.round(Number(invoice.extraDiscountAmount) || 0));
+    const shipFee = Math.max(0, Math.round(Number(invoice.shippingFee) || 0));
+    const hasAdjustments = extraDiscAmt > 0 || shipFee > 0;
 
     const statusStamp =
       invoice.status === 'cancelled'
-        ? '<div style="text-align:center;color:#b91c1c;font-weight:800;border:2px solid #b91c1c;padding:4px;margin-bottom:8px;">HÓA ĐƠN ĐÃ HỦY</div>'
+        ? '<div style="text-align:center;color:#b91c1c;font-weight:800;border:2px solid #b91c1c;padding:3px;margin-bottom:6px;">HÓA ĐƠN ĐÃ HỦY</div>'
         : invoice.status === 'draft'
-        ? '<div style="text-align:center;color:#92400e;font-weight:700;border:1px dashed #92400e;padding:4px;margin-bottom:8px;">BẢN NHÁP (CHƯA CHỐT CÔNG NỢ)</div>'
+        ? '<div style="text-align:center;color:#92400e;font-weight:700;border:1px dashed #92400e;padding:3px;margin-bottom:6px;">BẢN NHÁP (CHƯA CHỐT CÔNG NỢ)</div>'
         : '';
-
-    const debtBlock = showDebt
-      ? `
-        <div class="print-totals-row"><span>Nợ cũ:</span><span class="num">${U.formatVND(invoice.previousDebt)}</span></div>
-        <div class="print-totals-row"><span>Thanh toán (${paymentMethodLabel(invoice.paymentMethod)}):</span><span class="num">${invoice.paidAmount > 0 ? '-' : ''}${U.formatVND(invoice.paidAmount)}</span></div>
-        <div class="print-totals-row grand"><span>NỢ CÒN:</span><span class="num">${U.formatVND(invoice.newTotalDebt)}</span></div>
-      `
-      : `
-        <div class="print-totals-row"><span>Thanh toán (${paymentMethodLabel(invoice.paymentMethod)}):</span><span class="num">${U.formatVND(invoice.paidAmount)}</span></div>
-        <div class="print-totals-row"><span>Còn lại của hóa đơn:</span><span class="num font-bold">${U.formatVND(invoice.remainingInvoiceAmount)}</span></div>
-      `;
 
     const wordsTarget = showDebt ? Number(invoice.newTotalDebt) || 0 : Number(invoice.grandTotal) || 0;
-    const qrAmount = showDebt
-      ? Math.max(0, Number(invoice.newTotalDebt) || 0)
-      : Math.max(0, Number(invoice.remainingInvoiceAmount) || Number(invoice.grandTotal) || 0);
-    const qrBlock =
-      showQr && invoice.status !== 'cancelled' && qrAmount > 0
-        ? buildQrBoxHtml(settings, qrAmount, `TT ${invoice.code}`, isK80)
-        : '';
+    const delivererName = (settings && settings.delivererName) || 'Hoa';
+    const shopName = (settings && settings.shopName) || 'YORI KIDS';
+    const shopTagline = (settings && settings.shopTagline) || '';
+    const shopLogo = (settings && settings.shopLogo) || '';
 
-    const delivererName = (settings && settings.delivererName) || '';
+    // KHÔNG chèn mã QR chuyển khoản và để trống hoàn toàn nội dung chuyển khoản theo đúng yêu cầu
+    if (isK80) {
+      return `
+        <div class="print-sheet format-k80">
+          <div class="print-header">
+            ${shopLogo ? `<img src="${U.escapeHtml(shopLogo)}" alt="" style="max-height:42px; margin:0 auto 4px; display:block;" />` : ''}
+            <div class="print-shop-name">${U.escapeHtml(shopName)}</div>
+            ${shopTagline ? `<div style="font-style:italic; font-size:10.5px;">${U.escapeHtml(shopTagline)}</div>` : ''}
+            ${settings.shopPhone ? `<div>ĐT: ${U.escapeHtml(settings.shopPhone)}</div>` : ''}
+          </div>
+          ${statusStamp}
+          <div class="print-doc-title" style="font-size:14px;">HÓA ĐƠN BÁN HÀNG</div>
+          <div class="print-doc-meta">Phiếu: <strong>${U.escapeHtml(invoice.code)}</strong> • ${U.formatDateTime(invoice.date)}</div>
+          <div style="font-size:11px; margin-bottom:6px;">
+            <div><strong>Khách:</strong> ${U.escapeHtml(invoice.customerName)}${customerCode ? ' (' + U.escapeHtml(customerCode) + ')' : ''}</div>
+            ${customerContact ? `<div><strong>LH:</strong> ${U.escapeHtml(customerContact)}</div>` : ''}
+            ${invoice.note ? `<div><strong>Ghi chú:</strong> ${U.escapeHtml(invoice.note)}</div>` : ''}
+          </div>
+          <table class="print-table">
+            <thead><tr><th class="text-left">Mã / Ri × Cái × ĐG</th><th class="text-right">Giá shop</th><th class="text-right">T.Tiền</th></tr></thead>
+            <tbody>${itemsRows}</tbody>
+          </table>
+          <div style="font-weight:700; margin-bottom:4px;">Tổng ri: ${U.formatQty(totalRi)} (${U.formatQty(totalPieces)} cái)</div>
+          <div class="print-totals">
+            ${hasAdjustments ? `<div class="print-totals-row"><span>Tiền hàng:</span><span class="num">${U.formatNum(calcItemsSum)}</span></div>` : ''}
+            ${extraDiscAmt > 0 ? `<div class="print-totals-row"><span>Chiết khấu thêm:</span><span class="num">-${U.formatNum(extraDiscAmt)}</span></div>` : ''}
+            ${shipFee > 0 ? `<div class="print-totals-row"><span>Phí vận chuyển:</span><span class="num">+${U.formatNum(shipFee)}</span></div>` : ''}
+            <div class="print-totals-row grand"><span>Tổng tiền:</span><span class="num">${U.formatVND(invoice.grandTotal)}</span></div>
+            ${
+              showDebt
+                ? `<div class="print-totals-row"><span>Nợ cũ:</span><span class="num">${U.formatVND(invoice.previousDebt)}</span></div>
+                   <div class="print-totals-row"><span>Thanh toán:</span><span class="num">${invoice.paidAmount > 0 ? U.formatVND(invoice.paidAmount) : '0 ₫'}</span></div>
+                   <div class="print-totals-row grand"><span>Nợ còn:</span><span class="num">${U.formatVND(invoice.newTotalDebt)}</span></div>`
+                : `<div class="print-totals-row"><span>Thanh toán:</span><span class="num">${U.formatVND(invoice.paidAmount)}</span></div>
+                   <div class="print-totals-row"><span>Còn lại:</span><span class="num font-bold">${U.formatVND(invoice.remainingInvoiceAmount)}</span></div>`
+            }
+          </div>
+          <div class="print-words"><strong>Bằng chữ:</strong> ${U.escapeHtml(U.docSoTienViet(wordsTarget))}</div>
+        </div>
+      `;
+    }
 
     return `
       <div class="print-sheet format-${U.escapeHtml(format)}">
-        <div class="print-header">
-          <div>
-            <div class="print-shop-name">${U.escapeHtml(settings.shopName || 'WINBOKIDS - SUMIKIDS')}</div>
-            ${settings.shopAddress ? `<div>Đ/C: ${U.escapeHtml(settings.shopAddress)}</div>` : ''}
-            ${settings.shopPhone ? `<div>ĐT: ${U.escapeHtml(settings.shopPhone)}</div>` : ''}
+        <!-- Phần đầu chuẩn mẫu hóa đơn: Logo + Tên thương hiệu + HÓA ĐƠN BÁN HÀNG -->
+        <div class="inv-form-banner">
+          <div class="inv-form-brand">
+            ${shopLogo ? `<img src="${U.escapeHtml(shopLogo)}" alt="Logo" class="inv-form-logo" />` : ''}
+            <div>
+              <div class="inv-form-brand-name">${U.escapeHtml(shopName)}</div>
+              ${shopTagline ? `<div class="inv-form-brand-tag">${U.escapeHtml(shopTagline)}</div>` : ''}
+              ${
+                settings.shopAddress || settings.shopPhone
+                  ? `<div style="font-size:10px; color:#333; margin-top:1px;">${U.escapeHtml([settings.shopAddress, settings.shopPhone ? 'ĐT: ' + settings.shopPhone : ''].filter(Boolean).join(' • '))}</div>`
+                  : ''
+              }
+            </div>
           </div>
-          ${
-            !isK80
-              ? `<div class="text-right">
-                  <div><strong>Mã phiếu:</strong> ${U.escapeHtml(invoice.code)}</div>
-                  <div><strong>Ngày:</strong> ${U.formatDateTime(invoice.date)}</div>
-                  ${invoice.printCount > 0 ? `<div style="font-size:10.5px;color:#555;">Lần in: #${invoice.printCount + 1}</div>` : ''}
-                </div>`
-              : ''
-          }
+          <div class="inv-form-title">HÓA ĐƠN BÁN HÀNG</div>
         </div>
 
         ${statusStamp}
 
-        <div class="print-doc-title">HÓA ĐƠN BÁN HÀNG</div>
-        ${isK80 ? `<div class="print-doc-meta">Phiếu: <strong>${U.escapeHtml(invoice.code)}</strong> • ${U.formatDateTime(invoice.date)}</div>` : ''}
-
-        <div class="print-info-grid">
-          <div><strong>Khách hàng:</strong> ${U.escapeHtml(invoice.customerName)}${invoice.customerCode ? ' (' + U.escapeHtml(invoice.customerCode) + ')' : ''}</div>
-          <div><strong>Liên hệ:</strong> ${U.escapeHtml(invoice.customerPhone || '—')}</div>
-          ${invoice.customerAddress ? `<div><strong>Địa chỉ:</strong> ${U.escapeHtml(invoice.customerAddress)}</div>` : ''}
-          ${invoice.note ? `<div><strong>Ghi chú:</strong> ${U.escapeHtml(invoice.note)}</div>` : ''}
+        <!-- Thông tin khách hàng & Mã phiếu (đúng 3 dòng trái + 3 dòng phải) -->
+        <div class="inv-form-meta">
+          <div>
+            <div class="inv-form-meta-row"><span class="inv-form-meta-label">Mã khách hàng:</span><strong class="font-mono">${U.escapeHtml(customerCode)}</strong></div>
+            <div class="inv-form-meta-row"><span class="inv-form-meta-label">Tên khách hàng:</span><strong>${U.escapeHtml(invoice.customerName)}</strong></div>
+            <div class="inv-form-meta-row"><span class="inv-form-meta-label">Thông tin liên hệ:</span><span>${U.escapeHtml(customerContact)}</span></div>
+          </div>
+          <div>
+            <div class="inv-form-meta-row"><span class="inv-form-meta-label-r">Mã phiếu:</span><strong class="font-mono">${U.escapeHtml(invoice.code)}</strong></div>
+            <div class="inv-form-meta-row"><span class="inv-form-meta-label-r">Ngày:</span><span>${U.formatDateTime(invoice.date)}</span></div>
+            <div class="inv-form-meta-row"><span class="inv-form-meta-label-r">Ghi chú:</span><span>${U.escapeHtml(invoice.note || '')}</span></div>
+          </div>
         </div>
 
-        <table class="print-table">
+        <!-- Bảng chi tiết 9 cột chuẩn: STT | Mã hàng | Tên quần áo | Số ri | Cái/ri | Đơn giá | Thành tiền | Giá shop | Ghi chú -->
+        <table class="inv-form-table">
           <thead>
-            ${
-              isK80
-                ? `<tr><th class="text-left">Mã / Ri × Cái × ĐG</th><th class="text-right">Giá shop</th><th class="text-right">T.Tiền</th></tr>`
-                : `<tr>
-                    <th style="width:28px;">STT</th>
-                    <th style="width:76px;">Mã hàng</th>
-                    <th>Tên quần áo</th>
-                    <th style="width:44px;">Số ri</th>
-                    <th style="width:46px;">Cái/ri</th>
-                    <th style="width:78px;">Đơn giá</th>
-                    ${showShopPrice ? '<th style="width:76px;">Giá Shop</th>' : ''}
-                    <th style="width:94px;">Thành tiền</th>
-                    <th style="width:76px;">Ghi chú</th>
-                  </tr>`
-            }
+            <tr>
+              <th style="width:28px;">STT</th>
+              <th style="width:76px;">Mã hàng</th>
+              <th>Tên quần áo</th>
+              <th style="width:42px;">Số ri</th>
+              <th style="width:44px;">Cái/ri</th>
+              <th style="width:72px;">Đơn giá</th>
+              <th style="width:88px;">Thành tiền</th>
+              ${showShopPrice ? '<th style="width:70px;">Giá shop</th>' : ''}
+              <th style="width:76px;">Ghi chú</th>
+            </tr>
           </thead>
           <tbody>${itemsRows}</tbody>
-          ${
-            !isK80
-              ? `<tfoot>
-                  <tr style="font-weight:700; background:#f8fafc;">
-                    <td colspan="3" class="text-right">Tổng ri / Tổng cái:</td>
-                    <td class="text-center num">${U.formatQty(totalRi)}</td>
-                    <td class="text-center num">${U.formatQty(totalPieces)}</td>
-                    <td colspan="${showShopPrice ? 2 : 1}" class="text-right">Tổng tiền hàng:</td>
-                    <td class="text-right num">${U.formatNum(invoice.grandTotal)}</td>
-                    <td></td>
-                  </tr>
-                </tfoot>`
-              : ''
-          }
         </table>
 
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap;">
-          <div style="flex:1; min-width:210px;">
-            ${isK80 ? `<div style="font-weight:700; margin-bottom:4px;">Tổng: ${U.formatQty(totalRi)} ri (${U.formatQty(totalPieces)} cái)</div>` : ''}
-            <div class="print-words" style="margin-top:2px;">
-              <strong>Bằng chữ${showDebt ? ' (Nợ còn)' : ''}:</strong> ${U.escapeHtml(U.docSoTienViet(wordsTarget))}
-            </div>
-            ${qrBlock || (settings.shopBank ? `<div style="font-size:11px; margin-bottom:4px;"><strong>CK:</strong> ${U.escapeHtml(settings.shopBank)}</div>` : '')}
-            ${settings.invoiceNote ? `<div style="font-size:10.5px; color:#333;">${U.escapeHtml(settings.invoiceNote)}</div>` : ''}
+        <!-- Khu vực Tổng ri (trái) và Tổng tiền / Nợ cũ / Thanh toán / Nợ còn (phải) -->
+        <div class="inv-form-footer-grid">
+          <div style="display:flex; justify-content:flex-end; align-items:center; gap:14px; padding-right:16px; padding-top:2px; font-size:12.5px;">
+            <span style="font-weight:700;">Tổng ri:</span>
+            <strong class="num" style="font-size:14px;">${U.formatQty(totalRi)}</strong>
+            <span style="font-size:11px; color:#444;">(${U.formatQty(totalPieces)} cái)</span>
           </div>
-          <div class="print-totals" style="margin-left:0;">
-            ${invoice.extraDiscountPerPiece > 0 ? `<div class="print-totals-row"><span>CK thêm (${U.formatNum(invoice.extraDiscountPerPiece)}đ × ${U.formatQty(totalPieces)} cái):</span><span class="num">-${U.formatVND(Math.round(invoice.extraDiscountPerPiece * totalPieces))}</span></div>` : ''}
-            ${invoice.extraDiscountAmount > 0 && !(invoice.extraDiscountPerPiece > 0 && invoice.extraDiscountAmount === Math.round(invoice.extraDiscountPerPiece * totalPieces)) ? `<div class="print-totals-row"><span>Chiết khấu thêm:</span><span class="num">-${U.formatVND(invoice.extraDiscountAmount)}</span></div>` : ''}
-            ${invoice.shippingFee > 0 ? `<div class="print-totals-row"><span>Phí vận chuyển:</span><span class="num">+${U.formatVND(invoice.shippingFee)}</span></div>` : ''}
-            <div class="print-totals-row grand"><span>TỔNG TIỀN:</span><span class="num">${U.formatVND(invoice.grandTotal)}</span></div>
-            ${debtBlock}
+          <div>
+            <table class="inv-form-sum-table">
+              <tbody>
+                ${
+                  hasAdjustments
+                    ? `<tr><td class="text-right">Tiền hàng:</td><td class="text-right num" style="width:128px;">${U.formatNum(calcItemsSum)}</td></tr>`
+                    : ''
+                }
+                ${
+                  extraDiscAmt > 0
+                    ? `<tr><td class="text-right">Chiết khấu thêm${invoice.extraDiscountPerPiece > 0 ? ` (${U.formatNum(invoice.extraDiscountPerPiece)}đ/cái)` : ''}:</td><td class="text-right num">-${U.formatNum(extraDiscAmt)}</td></tr>`
+                    : ''
+                }
+                ${
+                  shipFee > 0
+                    ? `<tr><td class="text-right">Phí vận chuyển:</td><td class="text-right num">+${U.formatNum(shipFee)}</td></tr>`
+                    : ''
+                }
+                <tr class="sum-bold">
+                  <td class="text-right">Tổng tiền:</td>
+                  <td class="text-right num" style="width:128px;">${invoice.grandTotal > 0 ? U.formatNum(invoice.grandTotal) : '-'}</td>
+                </tr>
+                ${
+                  showDebt
+                    ? `<tr>
+                        <td class="text-right">Nợ cũ:</td>
+                        <td class="text-right num">${Number(invoice.previousDebt) !== 0 ? U.formatNum(invoice.previousDebt) : '0'}</td>
+                      </tr>
+                      <tr>
+                        <td class="text-right">Thanh toán:</td>
+                        <td class="text-right num">${Number(invoice.paidAmount) > 0 ? U.formatNum(invoice.paidAmount) : ''}</td>
+                      </tr>
+                      <tr class="sum-bold">
+                        <td class="text-right">Nợ còn:</td>
+                        <td class="text-right num">${U.formatNum(invoice.newTotalDebt)}</td>
+                      </tr>`
+                    : `<tr>
+                        <td class="text-right">Thanh toán:</td>
+                        <td class="text-right num">${Number(invoice.paidAmount) > 0 ? U.formatNum(invoice.paidAmount) : ''}</td>
+                      </tr>
+                      <tr class="sum-bold">
+                        <td class="text-right">Còn lại:</td>
+                        <td class="text-right num">${U.formatNum(invoice.remainingInvoiceAmount)}</td>
+                      </tr>`
+                }
+              </tbody>
+            </table>
           </div>
         </div>
 
-        <div class="print-signs">
+        <div class="inv-form-words">
+          <strong>Bằng chữ:</strong> <em>${U.escapeHtml(U.docSoTienViet(wordsTarget))}</em>
+        </div>
+
+        ${settings.invoiceNote ? `<div style="font-size:10.5px; color:#333; margin-bottom:2px;">${U.escapeHtml(settings.invoiceNote)}</div>` : ''}
+
+        <!-- Chữ ký Bên nhận hàng | Bên giao hàng (Hoa) -->
+        <div class="inv-form-signs">
           <div>
             <strong>Bên nhận hàng</strong>
-            <div style="font-size:10.5px;">(Ký, ghi rõ họ tên)</div>
-            <div class="print-sign-space"></div>
+            <div class="inv-form-sign-space"></div>
           </div>
           <div>
             <strong>Bên giao hàng</strong>
-            <div style="font-size:10.5px;">(Ký, ghi rõ họ tên)</div>
-            <div class="print-sign-space"></div>
+            <div class="inv-form-sign-space"></div>
             ${delivererName ? `<div style="font-weight:800; font-size:13px;">${U.escapeHtml(delivererName)}</div>` : ''}
           </div>
         </div>
@@ -385,11 +479,6 @@
         ? `Kỳ đối chiếu: ${dateFrom ? U.formatDate(dateFrom) : 'Từ đầu'} đến ${dateTo ? U.formatDate(dateTo) : 'Hiện tại'}`
         : `Tính đến ngày ${U.formatDate(new Date().toISOString())}`;
 
-    const qrBlock =
-      settings.showQrOnInvoice !== false && closingBalance > 0
-        ? buildQrBoxHtml(settings, closingBalance, `TT CONG NO ${customer.code}`, false)
-        : '';
-
     return `
       <div class="print-sheet format-a4">
         <div class="print-header">
@@ -437,7 +526,7 @@
           <div class="print-totals-row grand"><span>CÔNG NỢ CÒN LẠI PHẢI THU:</span><span class="num">${U.formatVND(closingBalance)}</span></div>
         </div>
         <div class="print-words"><strong>Bằng chữ:</strong> ${U.escapeHtml(U.docSoTienViet(closingBalance))}</div>
-        ${qrBlock || (settings.shopBank ? `<div style="font-size:11.5px; margin-bottom:6px;"><strong>Tài khoản nhận thanh toán:</strong> ${U.escapeHtml(settings.shopBank)}</div>` : '')}
+        ${settings.shopBank ? `<div style="font-size:11.5px; margin-bottom:6px;"><strong>Tài khoản nhận thanh toán:</strong> ${U.escapeHtml(settings.shopBank)}</div>` : ''}
 
         <div class="print-signs">
           <div><strong>Xác nhận của khách hàng</strong><div style="font-size:11px;">(Ký, ghi rõ họ tên)</div><div class="print-sign-space"></div></div>
@@ -950,13 +1039,12 @@
     const settings = App.db.settings;
     let currentFormat = settings.defaultPrintFormat || 'a5_landscape';
     let showDebt = settings.showDebtOnInvoice !== false;
-    let showQr = settings.showQrOnInvoice !== false;
     let showShopPrice = settings.showShopPriceOnInvoice !== false;
 
     const renderPreview = () => {
       const stage = document.getElementById('invoice-print-stage');
       if (stage) {
-        stage.innerHTML = buildInvoiceSheetHtml(invoice, settings, { format: currentFormat, showDebt, showQr, showShopPrice });
+        stage.innerHTML = buildInvoiceSheetHtml(invoice, settings, { format: currentFormat, showDebt, showShopPrice });
       }
     };
 
@@ -974,15 +1062,11 @@
         <div class="toolbar-group">
           <label class="flex items-center gap-2" style="cursor:pointer; font-size:12.5px; font-weight:600;">
             <input type="checkbox" id="chk-print-show-shop" ${showShopPrice ? 'checked' : ''} />
-            <span>Cột Giá Shop</span>
+            <span>Cột Giá shop</span>
           </label>
           <label class="flex items-center gap-2" style="cursor:pointer; font-size:12.5px; font-weight:600;">
             <input type="checkbox" id="chk-print-show-debt" ${showDebt ? 'checked' : ''} />
             <span>Hiện công nợ</span>
-          </label>
-          <label class="flex items-center gap-2" style="cursor:pointer; font-size:12.5px; font-weight:600;">
-            <input type="checkbox" id="chk-print-show-qr" ${showQr ? 'checked' : ''} />
-            <span>Mã QR CK</span>
           </label>
         </div>
       </div>
@@ -1019,12 +1103,8 @@
           showDebt = e.target.checked;
           renderPreview();
         });
-        modalEl.querySelector('#chk-print-show-qr').addEventListener('change', (e) => {
-          showQr = e.target.checked;
-          renderPreview();
-        });
         modalEl.querySelector('#btn-do-print-invoice').addEventListener('click', () => {
-          const html = buildInvoiceSheetHtml(invoice, settings, { format: currentFormat, showDebt, showQr, showShopPrice });
+          const html = buildInvoiceSheetHtml(invoice, settings, { format: currentFormat, showDebt, showShopPrice });
           if (typeof onPrinted === 'function') {
             onPrinted();
           }

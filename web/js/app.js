@@ -42,13 +42,18 @@
       render: (el) => SiPro.Views.renderDebt(el),
     },
     reports: {
-      title: 'Bảng Phân Tích Tổng Hợp & Báo Cáo Lãi / Lỗ',
-      subtitle: 'Phân tích tổng hợp đa chiều theo Hãng, Đầu mã Size Ri (1..7), Ma trận Khách × Hãng, Xu hướng & Công nợ',
+      title: 'Phân tích tổng hợp & Báo cáo Lãi / Lỗ',
+      subtitle: 'Thống kê doanh thu, số ri theo Hãng, Đầu mã Size (1..7), Ma trận Khách × Hãng & Công nợ',
       render: (el) => SiPro.Views.renderReports(el),
     },
+    guide: {
+      title: 'Hướng dẫn sử dụng',
+      subtitle: 'Lộ trình 4 bước cho người mới, hướng dẫn thao tác hằng ngày, phím tắt & hỏi đáp nhanh',
+      render: (el) => SiPro.Views.renderGuide(el),
+    },
     settings: {
-      title: 'Cài đặt, Nhập Excel (.xlsm) & Sao lưu',
-      subtitle: 'Thông tin kho sỉ, người giao hàng, quy ước đầu mã Cái/ri, mã QR VietQR, nhập Excel & sao lưu',
+      title: 'Cài đặt kho sỉ, Mẫu in & Sao lưu',
+      subtitle: 'Tên thương hiệu, Logo hóa đơn, người giao hàng, quy ước Cái/ri, nhập Excel (.xlsm), cập nhật từ xa & sao lưu',
       render: (el) => SiPro.Views.renderSettings(el),
     },
   };
@@ -87,10 +92,10 @@
       if (ico && lbl) {
         if (mode === 'dark') {
           ico.textContent = '☀';
-          lbl.textContent = 'Sáng 6.0';
+          lbl.textContent = 'Sáng';
         } else {
           ico.textContent = '☾';
-          lbl.textContent = 'Tối 6.0';
+          lbl.textContent = 'Tối';
         }
       }
     },
@@ -128,6 +133,11 @@
       document.getElementById('btn-quick-debt').addEventListener('click', () => {
         SiPro.Views.openDebtAdjustModal('payment', null);
       });
+
+      const guideQuickBtn = document.getElementById('btn-quick-guide');
+      if (guideQuickBtn) {
+        guideQuickBtn.addEventListener('click', () => this.navigate('guide'));
+      }
 
       const themeBtn = document.getElementById('btn-toggle-theme');
       if (themeBtn) {
@@ -209,6 +219,7 @@
           { group: 'Thao tác nhanh', title: 'Thêm cộng nợ cho khách sỉ', meta: 'Công nợ', run: () => SiPro.Views.openDebtAdjustModal('debt_add', null) },
           { group: 'Thao tác nhanh', title: 'Thêm khách sỉ / đại lý mới', meta: 'Khách sỉ', run: () => SiPro.Views.openCustomerModal(null) },
           { group: 'Thao tác nhanh', title: 'Mở bảng giá theo Hãng & chiết khấu theo khách', meta: 'Chiết khấu', run: () => this.navigate('discounts') },
+          { group: 'Thao tác nhanh', title: '📖 Mở Hướng dẫn sử dụng (4 bước cho người mới & hỏi đáp)', meta: 'Hướng dẫn', run: () => this.navigate('guide') },
           { group: 'Thao tác nhanh', title: '📊 Mở Bảng Phân Tích Tổng Hợp (Hãng, Đầu mã Ri, Ma trận Khách × Hãng)', meta: 'Phân tích', run: () => this.navigate('reports') },
           { group: 'Thao tác nhanh', title: '🔄 Kiểm tra & Cập nhật phần mềm từ xa (OTA / File .ZIP)', meta: 'Cập nhật', run: () => SiPro.Updater && SiPro.Updater.openUpdateModal() },
           { group: 'Thao tác nhanh', title: 'Đổi giao diện Sáng Studio 6.0 / Tối Haute-Tech 6.0', meta: 'Giao diện', run: () => this.toggleTheme() },

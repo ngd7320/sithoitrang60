@@ -44,9 +44,11 @@ Không cần xuất CSV trung gian! Mở phần mềm → bấm nút **`📥 Nh�
   - **Chế độ Giá Shop trừ VNĐ/cái hoặc % (kiểu YORI)**: trừ tự động `-15.000đ`, `-12.000đ`, `-10.000đ`, `-7.000đ`, `-6.000đ`/cái... + hỗ trợ ô **CK thêm / cái (đ)** trên hóa đơn (như ô `K12` trong YORI24).
   - **Chế độ Giá Chuẩn +/− theo Hãng (kiểu WINBOKIDS / SUMIKIDS)**: cài đặt sẵn các nhóm quy tắc (`Chuẩn +0`, `TA/CH/LH`, `HN/TT`, `TL`, `CN`, `SS`) hoặc tùy chỉnh riêng cho từng Hãng (`SUMI`, `RONI`, `SURI`, `LSM`, `WINBO`, `KHÁC`...).
   - Hỗ trợ **nhiều mức chiết khấu đặt tên riêng** cho từng khách + **bậc số lượng theo số ri** + **đặt giá riêng từng mẫu** + in **Bảng báo giá riêng (A4)**.
-- **Lập Hóa Đơn Sỉ & In chuẩn khổ A5 Ngang**:
-  - Công thức chuẩn: `Thành tiền = Số ri × Cái/ri × Đơn giá`, hiển thị **Tổng ri / Tổng cái**, **Giá Shop**, **Nợ cũ + Tổng tiền − Thanh toán = Nợ còn**, tự đọc **Bằng chữ** tiếng Việt, nút **Xóa trắng đơn** nhanh.
-  - Mẫu in **A5 Ngang (Chuẩn kho)** (và tùy chọn **A4**, **A5 Dọc**, **Bill nhiệt K80**) nền giấy trắng chữ đen sắc nét với đúng 9 cột: `STT | Mã hàng | Tên quần áo | Số ri | Cái/ri | Đơn giá | Giá Shop | Thành tiền | Ghi chú`, chữ ký **Bên nhận hàng | Bên giao hàng (HOA)** và tùy chọn **VietQR**.
+- **Lập Hóa Đơn Sỉ & In chuẩn khổ A5 Ngang (Mẫu YORI KIDS)**:
+  - Công thức chuẩn: `Thành tiền = Số ri × Cái/ri × Đơn giá`, hiển thị **Tổng ri / Tổng cái**, **Giá shop**, **Nợ cũ + Tổng tiền − Thanh toán = Nợ còn**, tự đọc **Bằng chữ** tiếng Việt, nút **Xóa trắng đơn** (có hộp thoại xác nhận).
+  - Mẫu in **A5 Ngang (Chuẩn kho)** (và tùy chọn **A4**, **A5 Dọc**, **Bill nhiệt K80**) nền giấy trắng chữ đen sắc nét với đúng 9 cột: `STT | Mã hàng | Tên quần áo | Số ri | Cái/ri | Đơn giá | Thành tiền | Giá shop | Ghi chú` (tối thiểu 10 dòng có số thứ tự), chữ ký **Bên nhận hàng | Bên giao hàng (Hoa)** — **không chèn mã QR chuyển khoản & để trống nội dung chuyển khoản**.
+- **Hướng dẫn sử dụng tích hợp sẵn cho người mới**:
+  - Lộ trình 4 bước tự kiểm tra tiến độ cài đặt, hướng dẫn 6 nghiệp vụ bán sỉ hằng ngày, bảng phím tắt và mục hỏi đáp xử lý nhanh ngay trong menu **Hướng dẫn sử dụng** (và nút **? Hướng dẫn** ở thanh trên cùng).
 - **Xem lại Hóa đơn đã lưu - đã in, Xuất `TONGHOADON`, Đổi trả & Công nợ**:
   - Phân trang mượt cho hàng nghìn hóa đơn lịch sử, lặp lại đơn cũ 1-click, nhận trả hàng theo **Số ri** (tự trừ công nợ), xuất file **`TONGHOADON.csv`** đúng 13 cột mở trực tiếp bằng Excel.
   - Sổ công nợ từng khách hàng: **+ Thêm cộng nợ**, **+ Khách thanh toán (Thu nợ)**, in phiếu thu A5 & bảng đối chiếu công nợ A4.

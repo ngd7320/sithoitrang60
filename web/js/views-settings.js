@@ -1,5 +1,5 @@
 /**
- * SỉPro - Cài đặt cửa hàng, Ngân hàng VietQR, Mẫu in mặc định, Sao lưu & Khôi phục dữ liệu
+ * SỉPro - Cài đặt cửa hàng, Logo hóa đơn, Quy ước Cái/ri, Cập nhật từ xa & Sao lưu dữ liệu
  */
 (function (global) {
   'use strict';
@@ -10,53 +10,76 @@
     const App = SiPro.App;
     const U = SiPro.Utils;
     const S = SiPro.Storage;
-    const P = SiPro.Print;
     const db = App.db;
     const st = db.settings;
 
     const isServer = S.isServerMode();
     const serverInfo = S.getServerInfo();
     const backups = isServer ? await S.listServerBackups() : [];
-    const localVer = SiPro.Updater ? await SiPro.Updater.loadLocalVersion() : { version: '6.1.0', buildDate: '' };
+    const localVer = SiPro.Updater ? await SiPro.Updater.loadLocalVersion() : { version: '6.2.0', buildDate: '' };
     const effectiveManifestUrl = SiPro.Updater ? SiPro.Updater.getEffectiveManifestUrl() : st.updateManifestUrl || '';
 
-    let currentQrImg = st.bankQrImage || '';
-    let pendingQrDataUrl = null;
+    let currentLogoImg = st.shopLogo || '';
+    let pendingLogoDataUrl = null;
 
     container.innerHTML = `
       <div class="grid-2">
-        <!-- Cài đặt thông tin cửa hàng, VietQR & in ấn -->
+        <!-- Cài đặt thông tin cửa hàng, Logo & mẫu hóa đơn in -->
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">Thông tin cửa hàng &amp; Mã QR chuyển khoản (in lên hóa đơn)</h3>
+            <h3 class="card-title">Thông tin kho sỉ &amp; Mẫu hóa đơn bán hàng</h3>
           </div>
           <div class="card-body">
             <form id="form-settings" class="form-grid">
               <div class="form-field form-full">
-                <label class="form-label">Tên cửa hàng / Kho sỉ <span class="req">*</span></label>
-                <input type="text" class="input" name="shopName" required value="${U.escapeHtml(st.shopName || '')}" />
+                <label class="form-label">Logo thương hiệu (hiển thị góc trên trái hóa đơn)</label>
+                <div class="image-upload-box" id="set-logo-drop" style="padding:10px 12px;">
+                  <div class="prod-thumb" id="set-logo-preview" style="width:68px; height:68px; background:#fff; border-radius:10px;">
+                    ${currentLogoImg ? `<img src="${U.escapeHtml(currentLogoImg)}" alt="Logo" />` : '<span class="text-muted" style="font-size:10.5px; text-align:center;">Chưa có logo</span>'}
+                  </div>
+                  <div class="flex-1">
+                    <div class="flex gap-2 mb-1" style="flex-wrap:wrap;">
+                      <label class="btn btn-outline btn-xs" style="cursor:pointer;">
+                        <span>Chọn ảnh Logo</span>
+                        <input type="file" id="set-logo-file" accept="image/*" class="hidden" />
+                      </label>
+                      <button type="button" class="btn btn-soft-danger btn-xs ${currentLogoImg ? '' : 'hidden'}" id="btn-set-logo-clear">Xóa logo</button>
+                    </div>
+                    <div class="form-hint">Hỗ trợ chọn ảnh từ máy hoặc kéo-thả logo (VD: logo gấu YORI KIDS). Ảnh tự động nén gọn để in sắc nét.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label class="form-label">Tên thương hiệu / Kho sỉ <span class="req">*</span></label>
+                <input type="text" class="input font-bold" name="shopName" required value="${U.escapeHtml(st.shopName || '')}" placeholder="VD: YORI KIDS" />
+              </div>
+
+              <div class="form-field">
+                <label class="form-label">Khẩu hiệu dưới tên (tùy chọn)</label>
+                <input type="text" class="input" name="shopTagline" value="${U.escapeHtml(st.shopTagline || '')}" placeholder="VD: Love and joy" />
+              </div>
+
+              <div class="form-field">
+                <label class="form-label">Số điện thoại kho sỉ</label>
+                <input type="text" class="input" name="shopPhone" value="${U.escapeHtml(st.shopPhone || '')}" placeholder="VD: 0909 123 456" />
+              </div>
+
+              <div class="form-field">
+                <label class="form-label">Tên người giao hàng (chữ ký cuối HĐ)</label>
+                <input type="text" class="input font-bold" name="delivererName" value="${U.escapeHtml(st.delivererName || 'Hoa')}" placeholder="VD: Hoa" />
               </div>
 
               <div class="form-field form-full">
-                <label class="form-label">Địa chỉ</label>
-                <input type="text" class="input" name="shopAddress" value="${U.escapeHtml(st.shopAddress || '')}" />
-              </div>
-
-              <div class="form-field">
-                <label class="form-label">Số điện thoại</label>
-                <input type="text" class="input" name="shopPhone" value="${U.escapeHtml(st.shopPhone || '')}" />
-              </div>
-
-              <div class="form-field">
-                <label class="form-label">Người giao hàng (chữ ký cuối HĐ)</label>
-                <input type="text" class="input font-bold" name="delivererName" value="${U.escapeHtml(st.delivererName || 'HOA')}" placeholder="VD: HOA" />
+                <label class="form-label">Địa chỉ kho (tùy chọn)</label>
+                <input type="text" class="input" name="shopAddress" value="${U.escapeHtml(st.shopAddress || '')}" placeholder="Để trống nếu muốn đầu hóa đơn gọn tối giản" />
               </div>
 
               <div class="form-field form-full">
                 <label class="form-label">Khổ giấy in hóa đơn mặc định</label>
                 <select class="select" name="defaultPrintFormat">
-                  <option value="a5_landscape" ${(st.defaultPrintFormat || 'a5_landscape') === 'a5_landscape' ? 'selected' : ''}>Khổ A5 Ngang (Chuẩn kho sỉ theo Ri — khuyên dùng)</option>
-                  <option value="a4" ${st.defaultPrintFormat === 'a4' ? 'selected' : ''}>Khổ A4 (máy in văn phòng)</option>
+                  <option value="a5_landscape" ${(st.defaultPrintFormat || 'a5_landscape') === 'a5_landscape' ? 'selected' : ''}>Khổ A5 Ngang (Chuẩn mẫu hóa đơn YORI KIDS — khuyên dùng)</option>
+                  <option value="a4" ${st.defaultPrintFormat === 'a4' ? 'selected' : ''}>Khổ A4 Dọc (máy in văn phòng)</option>
                   <option value="a5" ${st.defaultPrintFormat === 'a5' ? 'selected' : ''}>Khổ A5 Dọc (nửa trang A4)</option>
                   <option value="k80" ${st.defaultPrintFormat === 'k80' ? 'selected' : ''}>Khổ K80 (máy in bill nhiệt 80mm)</option>
                 </select>
@@ -64,7 +87,7 @@
 
               <!-- Bảng quy ước Đầu mã -> Số Cái/ri -->
               <div class="form-field form-full">
-                <label class="form-label">Quy ước tự suy Số Cái / Ri theo chữ số đầu của Mã hàng</label>
+                <label class="form-label">Quy ước tự điền Số Cái / Ri theo chữ số đầu của Mã hàng</label>
                 <div class="summary-box" style="margin-top:0; padding:10px; display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px;">
                   ${['1', '2', '3', '4', '5', '6', '7']
                     .map((d) => {
@@ -81,48 +104,9 @@
                 <span class="form-hint">Mặc định đúng chuẩn file Excel kho: 1→8, 2→6, 3→5, 4→4, 5→7, 6→10, 7→3 cái/ri.</span>
               </div>
 
-              <div class="form-field">
-                <label class="form-label">Ngân hàng nhận chuyển khoản (VietQR)</label>
-                <select class="select" name="bankId" id="set-bank-id">
-                  <option value="">— Không dùng VietQR động —</option>
-                  ${P.VIET_BANKS.map(
-                    (b) => `<option value="${b.id}" ${st.bankId === b.id ? 'selected' : ''}>${U.escapeHtml(b.name)} (${b.id})</option>`
-                  ).join('')}
-                </select>
-              </div>
-
-              <div class="form-field">
-                <label class="form-label">Số tài khoản ngân hàng</label>
-                <input type="text" class="input font-mono" name="bankAccount" id="set-bank-acc" value="${U.escapeHtml(st.bankAccount || '')}" placeholder="VD: 0071001234567" />
-              </div>
-
               <div class="form-field form-full">
-                <label class="form-label">Tên chủ tài khoản (không dấu, in hoa)</label>
-                <input type="text" class="input" name="bankAccountName" id="set-bank-name" value="${U.escapeHtml(st.bankAccountName || '')}" placeholder="VD: NGUYEN MINH PHAT" />
-              </div>
-
-              <div class="form-field form-full">
-                <label class="form-label">Ảnh mã QR ngân hàng dự phòng (dùng cả khi mất mạng internet)</label>
-                <div class="image-upload-box" style="padding:10px 12px;">
-                  <div class="prod-thumb" id="set-qr-preview" style="width:74px; height:74px;">
-                    ${currentQrImg ? `<img src="${U.escapeHtml(currentQrImg)}" alt="QR" />` : '<span class="text-muted" style="font-size:10.5px; text-align:center;">QR tĩnh</span>'}
-                  </div>
-                  <div class="flex-1">
-                    <div class="flex gap-2 mb-1">
-                      <label class="btn btn-outline btn-xs" style="cursor:pointer;">
-                        <span>Tải ảnh mã QR lên</span>
-                        <input type="file" id="set-qr-file" accept="image/*" class="hidden" />
-                      </label>
-                      <button type="button" class="btn btn-soft-danger btn-xs ${currentQrImg ? '' : 'hidden'}" id="btn-set-qr-clear">Xóa ảnh QR</button>
-                    </div>
-                    <div class="form-hint">Khi có mạng, hóa đơn tự tạo mã VietQR điền sẵn đúng số tiền &amp; mã HĐ. Khi không có mạng, phần mềm tự dùng ảnh QR tĩnh này!</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="form-field form-full">
-                <label class="form-label">Lời cảm ơn / Ghi chú cuối hóa đơn</label>
-                <textarea class="textarea" rows="2" name="invoiceNote">${U.escapeHtml(st.invoiceNote || '')}</textarea>
+                <label class="form-label">Ghi chú cuối hóa đơn (để trống nếu muốn hóa đơn sạch gọn)</label>
+                <textarea class="textarea" rows="2" name="invoiceNote" placeholder="VD: Hàng lỗi đổi trả trong vòng 7 ngày...">${U.escapeHtml(st.invoiceNote || '')}</textarea>
               </div>
 
               <div class="form-field">
@@ -140,20 +124,19 @@
               <div class="form-field form-full">
                 <label class="flex items-center gap-2 mb-2" style="cursor:pointer;">
                   <input type="checkbox" name="showShopPriceOnInvoice" ${st.showShopPriceOnInvoice !== false ? 'checked' : ''} />
-                  <span>Mặc định hiển thị cột <strong>Giá Shop</strong> cạnh cột Đơn giá trên hóa đơn in</span>
+                  <span>Hiển thị cột <strong>Giá shop</strong> sau cột Thành tiền trên hóa đơn in</span>
                 </label>
                 <label class="flex items-center gap-2 mb-2" style="cursor:pointer;">
                   <input type="checkbox" name="showDebtOnInvoice" ${st.showDebtOnInvoice !== false ? 'checked' : ''} />
-                  <span>Mặc định hiển thị <strong>Nợ cũ + Tổng tiền − Thanh toán = Nợ còn</strong> khi in hóa đơn</span>
+                  <span>Hiển thị <strong>Tổng tiền / Nợ cũ / Thanh toán / Nợ còn</strong> trên hóa đơn in</span>
                 </label>
-                <label class="flex items-center gap-2" style="cursor:pointer;">
-                  <input type="checkbox" name="showQrOnInvoice" ${st.showQrOnInvoice !== false ? 'checked' : ''} />
-                  <span>Mặc định in <strong>Mã QR chuyển khoản VietQR</strong> trên hóa đơn &amp; đối chiếu công nợ</span>
-                </label>
+                <div class="summary-box" style="margin-top:6px; padding:9px 11px; font-size:12px;">
+                  <strong>Quy chuẩn mẫu in:</strong> Hóa đơn bán hàng được in gọn đúng 9 cột chuẩn (<code>STT | Mã hàng | Tên quần áo | Số ri | Cái/ri | Đơn giá | Thành tiền | Giá shop | Ghi chú</code>), <strong>không chèn mã QR chuyển khoản</strong> và <strong>để trống hoàn toàn nội dung chuyển khoản</strong>.
+                </div>
               </div>
 
               <div class="form-field form-full mt-2">
-                <button type="submit" class="btn btn-primary">Lưu cài đặt cửa hàng</button>
+                <button type="submit" class="btn btn-primary">Lưu cài đặt kho sỉ</button>
               </div>
             </form>
           </div>
@@ -263,47 +246,61 @@
       </div>
     `;
 
-    // Upload static fallback QR image
-    const qrFileEl = container.querySelector('#set-qr-file');
-    const qrPreviewEl = container.querySelector('#set-qr-preview');
-    const qrClearBtn = container.querySelector('#btn-set-qr-clear');
+    // Upload / Drag-drop Shop Logo
+    const logoFileEl = container.querySelector('#set-logo-file');
+    const logoPreviewEl = container.querySelector('#set-logo-preview');
+    const logoClearBtn = container.querySelector('#btn-set-logo-clear');
+    const logoDropEl = container.querySelector('#set-logo-drop');
 
-    qrFileEl.addEventListener('change', async (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
+    const handleLogoFile = async (f) => {
+      if (!f || !String(f.type || '').startsWith('image/')) return;
       try {
-        const dataUrl = await U.compressImageFile(f, 520, 0.9);
-        pendingQrDataUrl = dataUrl;
-        currentQrImg = dataUrl;
-        qrPreviewEl.innerHTML = `<img src="${dataUrl}" alt="QR" />`;
-        qrClearBtn.classList.remove('hidden');
+        const dataUrl = await U.compressImageFile(f, 360, 0.9);
+        pendingLogoDataUrl = dataUrl;
+        currentLogoImg = dataUrl;
+        logoPreviewEl.innerHTML = `<img src="${dataUrl}" alt="Logo" />`;
+        logoClearBtn.classList.remove('hidden');
       } catch (err) {
         App.toast(err.message, 'error');
       }
+    };
+
+    logoFileEl.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) handleLogoFile(f);
     });
-    qrClearBtn.addEventListener('click', () => {
-      currentQrImg = '';
-      pendingQrDataUrl = null;
-      qrFileEl.value = '';
-      qrPreviewEl.innerHTML = '<span class="text-muted" style="font-size:10.5px; text-align:center;">QR tĩnh</span>';
-      qrClearBtn.classList.add('hidden');
+    if (logoDropEl) {
+      logoDropEl.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        logoDropEl.style.borderColor = 'var(--primary)';
+      });
+      logoDropEl.addEventListener('dragleave', () => {
+        logoDropEl.style.borderColor = '';
+      });
+      logoDropEl.addEventListener('drop', (e) => {
+        e.preventDefault();
+        logoDropEl.style.borderColor = '';
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) handleLogoFile(f);
+      });
+    }
+    logoClearBtn.addEventListener('click', () => {
+      currentLogoImg = '';
+      pendingLogoDataUrl = null;
+      logoFileEl.value = '';
+      logoPreviewEl.innerHTML = '<span class="text-muted" style="font-size:10.5px; text-align:center;">Chưa có logo</span>';
+      logoClearBtn.classList.add('hidden');
     });
 
     // Bind Settings form
     container.querySelector('#form-settings').addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const bankId = String(fd.get('bankId') || '').trim();
-      const bankAccount = String(fd.get('bankAccount') || '').trim();
-      const bankAccountName = String(fd.get('bankAccountName') || '').trim().toUpperCase();
-      const shopBank = bankAccount
-        ? `${P.getBankName(bankId)} - ${bankAccount}${bankAccountName ? ' - ' + bankAccountName : ''}`
-        : '';
 
-      let finalQr = currentQrImg;
-      if (pendingQrDataUrl) {
-        finalQr = await S.uploadImage(pendingQrDataUrl, 'bank_qr');
-        pendingQrDataUrl = null;
+      let finalLogo = currentLogoImg;
+      if (pendingLogoDataUrl) {
+        finalLogo = await S.uploadImage(pendingLogoDataUrl, 'shop_logo');
+        pendingLogoDataUrl = null;
       }
 
       const riPrefixRules = Object.assign({}, U.DEFAULT_RI_PREFIX_MAP);
@@ -313,15 +310,19 @@
       });
 
       db.settings = Object.assign({}, db.settings, {
-        shopName: String(fd.get('shopName') || '').trim() || 'WINBOKIDS - SUMIKIDS',
+        shopName: String(fd.get('shopName') || '').trim() || 'YORI KIDS',
+        shopTagline: String(fd.get('shopTagline') || '').trim(),
+        shopLogo: finalLogo,
         shopAddress: String(fd.get('shopAddress') || '').trim(),
         shopPhone: String(fd.get('shopPhone') || '').trim(),
         delivererName: String(fd.get('delivererName') || '').trim(),
-        bankId,
-        bankAccount,
-        bankAccountName,
-        shopBank,
-        bankQrImage: finalQr,
+        // Luôn để trống thông tin chuyển khoản & không chèn QR trên hóa đơn
+        bankId: '',
+        bankAccount: '',
+        bankAccountName: '',
+        shopBank: '',
+        bankQrImage: '',
+        showQrOnInvoice: false,
         invoiceNote: String(fd.get('invoiceNote') || '').trim(),
         defaultPrintFormat: fd.get('defaultPrintFormat') || 'a5_landscape',
         riPrefixRules,
@@ -331,11 +332,10 @@
         stockInPrefix: String(fd.get('stockInPrefix') || 'PN').trim().toUpperCase() || 'PN',
         showShopPriceOnInvoice: e.target.querySelector('[name="showShopPriceOnInvoice"]').checked,
         showDebtOnInvoice: e.target.querySelector('[name="showDebtOnInvoice"]').checked,
-        showQrOnInvoice: e.target.querySelector('[name="showQrOnInvoice"]').checked,
       });
       await App.persist(true);
       App.refreshChrome();
-      App.toast('Đã lưu thông tin kho sỉ, quy ước Cái/ri, VietQR và mẫu in!', 'success');
+      App.toast('Đã lưu thông tin kho sỉ, Logo thương hiệu và mẫu hóa đơn!', 'success');
     });
 
     // Remote OTA Update bindings

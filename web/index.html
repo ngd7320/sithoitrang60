@@ -32,46 +32,46 @@
       <div class="sidebar-cta">
         <button class="btn btn-primary btn-block" id="btn-nav-new-invoice" data-nav="pos">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
-          <span>Lập hóa đơn sỉ quần áo</span>
+          <span>Lập hóa đơn mới (F2)</span>
         </button>
       </div>
 
       <nav class="sidebar-nav" id="sidebar-nav">
-        <div class="nav-group-label">Bán sỉ thời trang</div>
+        <div class="nav-group-label">Bán hàng hằng ngày</div>
         <button class="nav-item active" data-nav="dashboard">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
           <span>Tổng quan</span>
         </button>
         <button class="nav-item" data-nav="pos">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-          <span>Lập hóa đơn sỉ</span>
+          <span>Lập hóa đơn</span>
         </button>
         <button class="nav-item" data-nav="invoices">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
-          <span>Hóa đơn đã lưu - in</span>
+          <span>Hóa đơn đã lưu</span>
           <span class="nav-badge" id="badge-invoices">0</span>
         </button>
 
-        <div class="nav-group-label">Mẫu hàng &amp; Khách sỉ</div>
+        <div class="nav-group-label">Hàng hóa &amp; Khách sỉ</div>
         <button class="nav-item" data-nav="products">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
-          <span>Mẫu quần áo &amp; Giá shop</span>
+          <span>Danh sách quần áo</span>
           <span class="nav-badge" id="badge-products">0</span>
         </button>
         <button class="nav-item" data-nav="customers">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>Khách sỉ / Shop</span>
+          <span>Khách hàng</span>
           <span class="nav-badge" id="badge-customers">0</span>
         </button>
         <button class="nav-item" data-nav="discounts">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 5-14 14"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
-          <span>Chiết khấu theo khách</span>
+          <span>Bảng giá &amp; Chiết khấu</span>
         </button>
 
-        <div class="nav-group-label">Tài chính</div>
+        <div class="nav-group-label">Tài chính &amp; Thống kê</div>
         <button class="nav-item" data-nav="debt">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
-          <span>Công nợ khách hàng</span>
+          <span>Công nợ khách</span>
           <span class="nav-badge nav-badge-warn" id="badge-debt">0</span>
         </button>
         <button class="nav-item" data-nav="reports">
@@ -79,7 +79,11 @@
           <span>Phân tích tổng hợp</span>
         </button>
 
-        <div class="nav-group-label">Hệ thống</div>
+        <div class="nav-group-label">Hỗ trợ &amp; Hệ thống</div>
+        <button class="nav-item" data-nav="guide">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>Hướng dẫn sử dụng</span>
+        </button>
         <button class="nav-item" data-nav="settings">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
           <span>Cài đặt &amp; Sao lưu</span>
@@ -121,12 +125,16 @@
             <span id="update-pill-label">Bản mới</span>
           </button>
 
-          <button type="button" class="theme-toggle-btn" id="btn-toggle-theme" title="Chuyển chế độ giao diện Sáng Studio 6.0 / Tối Haute-Tech 6.0">
+          <button type="button" class="theme-toggle-btn" id="btn-toggle-theme" title="Chuyển chế độ giao diện Sáng / Tối">
             <span id="theme-toggle-icon">☀</span>
-            <span id="theme-toggle-label">Sáng 6.0</span>
+            <span id="theme-toggle-label">Sáng</span>
           </button>
 
           <span class="save-indicator" id="save-indicator">Đã lưu</span>
+
+          <button class="btn btn-ghost btn-sm" id="btn-quick-guide" title="Mở hướng dẫn sử dụng chi tiết cho người mới">
+            <span>? Hướng dẫn</span>
+          </button>
 
           <button class="btn btn-outline btn-sm" id="btn-quick-debt">
             <span>Thu / Cộng nợ</span>
@@ -165,6 +173,7 @@
   <script src="js/views-invoices.js"></script>
   <script src="js/views-debt.js"></script>
   <script src="js/views-reports.js"></script>
+  <script src="js/views-guide.js"></script>
   <script src="js/views-settings.js"></script>
   <script src="js/app.js"></script>
 </body>

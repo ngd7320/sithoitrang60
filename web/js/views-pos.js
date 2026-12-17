@@ -31,13 +31,27 @@
 
   let draft = null;
   let searchQuery = '';
+  let customerSearch = '';
+  let showExtraOptions = false;
 
   function ensureDraft() {
     const db = SiPro.App.db;
+    const U = SiPro.Utils;
     if (!draft) {
       draft = createFreshDraft();
-    } else if (draft.customerId && !db.customers.some((c) => c.id === draft.customerId)) {
-      draft.customerId = db.customers[0] ? db.customers[0].id : '';
+    } else {
+      if (draft.customerId && !db.customers.some((c) => c.id === draft.customerId)) {
+        draft.customerId = db.customers[0] ? db.customers[0].id : '';
+      }
+      // Nếu đơn mới chưa có dòng nào mà mã phiếu bị trùng (VD: vừa nhập Excel) -> tự cấp mã mới & giờ hiện tại
+      if (!draft.editingDraftId && draft.items.length === 0) {
+        const exists = (db.invoices || []).some((i) => String(i.code || '').toUpperCase() === String(draft.code || '').toUpperCase());
+        if (exists) {
+          const prefix = (db && db.settings && db.settings.invoicePrefix) || 'HD';
+          draft.code = U.nextCode(prefix, db.invoices || [], 'code', 4);
+        }
+        draft.date = U.toDateTimeLocalValue(new Date());
+      }
     }
     return draft;
   }
@@ -246,26 +260,51 @@
     const customerLevels = customer ? D.getCustomerLevels(db, customer.id) : [];
     const cusRulesCount = customer ? D.getRulesForCustomer(db, customer.id).length : 0;
     const overLimit = customer && customer.creditLimit > 0 && totals.newTotalDebt > customer.creditLimit;
+    const hasExtra = (Number(draft.extraDiscountPerPiece) || 0) > 0 || (Number(draft.extraDiscountValue) || 0) > 0 || (Number(draft.shippingFee) || 0) > 0;
+    const extraOpen = showExtraOptions || hasExtra;
 
-    // Tìm nhanh tối ưu cho 2.500+ mã hàng (khớp mã bắt đầu trước, rồi tới tên/hãng)
-    const qNorm = U.normalizeText(searchQuery);
-    let searchMatches = [];
-    if (qNorm) {
+    const findProductMatches = (rawQ) => {
+      const qn = U.normalizeText(rawQ);
+      if (!qn) return [];
       const exactOrPrefix = [];
       const contains = [];
       for (let i = 0; i < db.products.length; i++) {
         const p = db.products[i];
         const codeNorm = U.normalizeText(p.code);
-        if (codeNorm.startsWith(qNorm)) {
+        if (codeNorm.startsWith(qn)) {
           exactOrPrefix.push(p);
           if (exactOrPrefix.length >= 15) break;
         } else if (contains.length < 15) {
           const hay = U.normalizeText(`${p.code} ${p.name} ${p.brand || ''} ${p.category || ''} ${p.colors || ''}`);
-          if (hay.includes(qNorm)) contains.push(p);
+          if (hay.includes(qn)) contains.push(p);
         }
       }
-      searchMatches = exactOrPrefix.concat(contains).slice(0, 15);
-    }
+      return exactOrPrefix.concat(contains).slice(0, 15);
+    };
+
+    const buildCustomerOptionsHtml = (filterTxt) => {
+      const fq = U.normalizeText(filterTxt);
+      const list = (db.customers || []).filter(
+        (c) => c.id === draft.customerId || !fq || U.normalizeText(`${c.code} ${c.name} ${c.phone || ''}`).includes(fq)
+      );
+      return (
+        '<option value="">— Chọn khách sỉ / đại lý —</option>' +
+        list
+          .map((c) => {
+            const d = S.getCustomerDebt(db, c.id);
+            const modeStr =
+              c.pricingBase === 'standard'
+                ? 'Giá chuẩn'
+                : Number(c.defaultDiscount) > 0
+                ? c.defaultDiscountType === 'percent'
+                  ? `CK ${c.defaultDiscount}%`
+                  : `-${U.formatNum(c.defaultDiscount)}đ`
+                : 'Giá shop';
+            return `<option value="${c.id}" ${c.id === draft.customerId ? 'selected' : ''}>[${U.escapeHtml(c.code)}] ${U.escapeHtml(c.name)} (${modeStr} | Nợ: ${U.formatNum(d)}đ)</option>`;
+          })
+          .join('')
+      );
+    };
 
     container.innerHTML = `
       ${
@@ -278,36 +317,29 @@
       }
 
       <div class="pos-layout">
-        <!-- Cột trái: Chọn khách sỉ + Tìm mã quần áo + Bảng hóa đơn theo RI -->
+        <!-- Cột trái: Bước 1 Chọn khách + Bước 2 Chọn hàng -->
         <div style="display:flex; flex-direction:column; gap:14px; min-width:0;">
-          <!-- 1. Chọn khách sỉ -->
+          <!-- Bước 1: Chọn khách hàng -->
           <div class="card">
             <div class="card-body" style="padding:14px 16px;">
               <div class="flex items-center justify-between gap-2 mb-2" style="flex-wrap:wrap;">
-                <label class="form-label" style="margin:0; font-size:13.5px;">1. Chọn khách hàng sỉ (Mã KH / Tên Shop) <span class="req">*</span></label>
+                <label class="form-label" style="margin:0; font-size:13.5px;">Bước 1. Chọn khách hàng <span class="req">*</span></label>
                 <div class="flex gap-2">
                   ${customer ? `<button class="btn btn-soft-primary btn-xs" id="pos-btn-cus-disc">% Bảng giá &amp; CK riêng (${customerLevels.length} mức • ${cusRulesCount} mẫu)</button>` : ''}
                   <button class="btn btn-outline btn-xs" id="pos-btn-add-cus">+ Thêm khách mới</button>
                 </div>
               </div>
 
-              <select class="select" id="pos-customer-select" style="width:100%; font-weight:600;">
-                <option value="">— Chọn khách sỉ / đại lý —</option>
-                ${db.customers
-                  .map((c) => {
-                    const d = S.getCustomerDebt(db, c.id);
-                    const modeStr =
-                      c.pricingBase === 'standard'
-                        ? 'Giá chuẩn'
-                        : Number(c.defaultDiscount) > 0
-                        ? c.defaultDiscountType === 'percent'
-                          ? `CK ${c.defaultDiscount}%`
-                          : `-${U.formatNum(c.defaultDiscount)}đ`
-                        : 'Giá shop';
-                    return `<option value="${c.id}" ${c.id === draft.customerId ? 'selected' : ''}>[${U.escapeHtml(c.code)}] ${U.escapeHtml(c.name)} (${modeStr} | Nợ: ${U.formatNum(d)}đ)</option>`;
-                  })
-                  .join('')}
-              </select>
+              <div class="flex gap-2" style="flex-wrap:wrap;">
+                ${
+                  (db.customers || []).length > 6
+                    ? `<input type="text" class="input input-sm" id="pos-cus-filter" style="width:190px;" placeholder="Lọc nhanh mã/tên KH..." value="${U.escapeHtml(customerSearch)}" />`
+                    : ''
+                }
+                <select class="select flex-1" id="pos-customer-select" style="min-width:220px; font-weight:600;">
+                  ${buildCustomerOptionsHtml(customerSearch)}
+                </select>
+              </div>
 
               ${
                 customer
@@ -358,52 +390,11 @@
                     class="input flex-1 font-mono"
                     id="pos-prod-search"
                     autocomplete="off"
-                    placeholder="Gõ MÃ HÀNG (VD: 1BTWB401, 5BTSM6273, 1BG2401...) hoặc TÊN QUẦN ÁO rồi bấm Enter..."
+                    placeholder="Bước 2: Gõ MÃ HÀNG (VD: 1BTWB401, 1BG2401...) hoặc TÊN QUẦN ÁO rồi bấm Enter..."
                     value="${U.escapeHtml(searchQuery)}"
                   />
                 </div>
-
-                ${
-                  qNorm
-                    ? `<div class="pos-search-results" id="pos-search-dropdown">
-                        ${
-                          searchMatches.length === 0
-                            ? `<div style="padding:14px; text-align:center;">
-                                <div class="text-muted mb-2">Không tìm thấy mã hàng khớp "${U.escapeHtml(searchQuery)}"</div>
-                                <button type="button" class="btn btn-primary btn-xs" id="pos-btn-create-from-search">⚡ Tạo nhanh mã "${U.escapeHtml(searchQuery.toUpperCase())}" (tự điền Cái/ri &amp; Giá) &amp; thêm vào HĐ</button>
-                              </div>`
-                            : searchMatches
-                                .map((p) => {
-                                  const preview = D.resolveProductDiscount(db, draft.customerId, p, 1);
-                                  const ppr = Number(p.piecesPerRi) || U.inferPiecesPerRi(p.code, db.settings);
-                                  return `
-                                    <div class="pos-search-item" data-pick-prod="${p.id}">
-                                      ${U.productThumbHtml(p, 'prod-thumb-sm')}
-                                      <div class="flex-1" style="min-width:0;">
-                                        <div class="font-semibold">
-                                          <span class="font-mono text-primary" style="margin-right:6px;">${U.escapeHtml(p.code)}</span>
-                                          ${U.escapeHtml(p.name)}
-                                        </div>
-                                        <div style="font-size:12px; display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-top:2px;" class="text-muted">
-                                          <span class="fashion-tag size">${ppr} cái/ri</span>
-                                          ${p.brand ? `<span class="fashion-tag color">${U.escapeHtml(p.brand)}</span>` : ''}
-                                          <span>Giá shop: <strong>${U.formatNum(p.wholesalePrice)}đ</strong></span>
-                                          ${p.importPrice > 0 ? `<span>• Giá chuẩn: ${U.formatNum(p.importPrice)}đ</span>` : ''}
-                                          <span class="badge badge-teal">${U.escapeHtml(preview.label)}</span>
-                                        </div>
-                                      </div>
-                                      <div class="text-right nowrap">
-                                        <div style="font-size:11px;" class="text-muted">Đơn giá khách này</div>
-                                        <div class="font-bold text-primary num">${U.formatVND(preview.finalUnitPrice)}</div>
-                                      </div>
-                                    </div>
-                                  `;
-                                })
-                                .join('')
-                        }
-                      </div>`
-                    : ''
-                }
+                <div id="pos-search-host"></div>
               </div>
 
               <div class="table-wrap" style="border:1px solid var(--border); border-radius:9px;">
@@ -559,28 +550,36 @@
               <span class="num font-semibold" id="pos-sum-afteritem">${U.formatVND(totals.afterItemDiscount)}</span>
             </div>
 
-            <div class="summary-row gap-2">
-              <span class="text-secondary nowrap" title="Giống ô Nhập chiết khấu trên hóa đơn YORI: trừ thêm VNĐ trên mỗi cái">CK thêm / cái (đ):</span>
-              <input type="text" class="input input-sm num text-right" id="pos-extra-per-piece" style="width:128px;" value="${U.formatNum(draft.extraDiscountPerPiece)}" placeholder="0" />
-            </div>
-            <div class="text-right text-success num" style="font-size:11.5px; margin-top:-2px; margin-bottom:4px;" id="pos-sum-extrapp">
-              ${totals.extraPerPieceAmount > 0 ? `(-${U.formatVND(totals.extraPerPieceAmount)} cho ${U.formatQty(totals.totalPieces)} cái)` : ''}
+            <div style="margin:6px 0;">
+              <button type="button" class="btn btn-ghost btn-xs" id="pos-btn-toggle-extra" style="padding:2px 0; color:var(--primary-text);">
+                ${extraOpen ? '▾ Ẩn tùy chọn Chiết khấu thêm / Phí ship' : '▸ + Chiết khấu thêm / Phí chành xe (tùy chọn)'}
+              </button>
             </div>
 
-            <div class="summary-row gap-2">
-              <span class="text-secondary nowrap">CK thêm tổng đơn:</span>
-              <div class="flex gap-1" style="width:155px;">
-                <select class="select select-sm" id="pos-extra-type" style="width:54px; padding:4px;">
-                  <option value="amount" ${draft.extraDiscountType === 'amount' ? 'selected' : ''}>đ</option>
-                  <option value="percent" ${draft.extraDiscountType === 'percent' ? 'selected' : ''}>%</option>
-                </select>
-                <input type="text" class="input input-sm num text-right flex-1" id="pos-extra-val" value="${draft.extraDiscountType === 'percent' ? draft.extraDiscountValue : U.formatNum(draft.extraDiscountValue)}" />
+            <div id="pos-extra-panel" class="${extraOpen ? '' : 'hidden'}" style="padding:8px 10px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:8px; margin-bottom:6px;">
+              <div class="summary-row gap-2">
+                <span class="text-secondary nowrap" title="Giống ô Nhập chiết khấu trên hóa đơn YORI: trừ thêm VNĐ trên mỗi cái">CK thêm / cái (đ):</span>
+                <input type="text" class="input input-sm num text-right" id="pos-extra-per-piece" style="width:120px;" value="${U.formatNum(draft.extraDiscountPerPiece)}" placeholder="0" />
               </div>
-            </div>
+              <div class="text-right text-success num" style="font-size:11.5px; margin-top:-2px; margin-bottom:4px;" id="pos-sum-extrapp">
+                ${totals.extraPerPieceAmount > 0 ? `(-${U.formatVND(totals.extraPerPieceAmount)} cho ${U.formatQty(totals.totalPieces)} cái)` : ''}
+              </div>
 
-            <div class="summary-row gap-2">
-              <span class="text-secondary nowrap">Phí vận chuyển / chành xe:</span>
-              <input type="text" class="input input-sm num text-right" id="pos-shipping" style="width:128px;" value="${U.formatNum(draft.shippingFee)}" />
+              <div class="summary-row gap-2">
+                <span class="text-secondary nowrap">CK thêm tổng đơn:</span>
+                <div class="flex gap-1" style="width:146px;">
+                  <select class="select select-sm" id="pos-extra-type" style="width:52px; padding:4px;">
+                    <option value="amount" ${draft.extraDiscountType === 'amount' ? 'selected' : ''}>đ</option>
+                    <option value="percent" ${draft.extraDiscountType === 'percent' ? 'selected' : ''}>%</option>
+                  </select>
+                  <input type="text" class="input input-sm num text-right flex-1" id="pos-extra-val" value="${draft.extraDiscountType === 'percent' ? draft.extraDiscountValue : U.formatNum(draft.extraDiscountValue)}" />
+                </div>
+              </div>
+
+              <div class="summary-row gap-2">
+                <span class="text-secondary nowrap">Phí vận chuyển:</span>
+                <input type="text" class="input input-sm num text-right" id="pos-shipping" style="width:120px;" value="${U.formatNum(draft.shippingFee)}" />
+              </div>
             </div>
 
             <div class="summary-row total">
@@ -655,17 +654,40 @@
     if (newBlankBtn) {
       newBlankBtn.addEventListener('click', () => {
         draft = createFreshDraft();
+        customerSearch = '';
         renderPos(container);
       });
     }
 
-    container.querySelector('#pos-customer-select').addEventListener('change', (e) => {
+    // Lọc nhanh danh sách khách hàng ngay tại chỗ (không làm mất tiêu điểm)
+    const cusFilterEl = container.querySelector('#pos-cus-filter');
+    const cusSelectEl = container.querySelector('#pos-customer-select');
+    if (cusFilterEl && cusSelectEl) {
+      cusFilterEl.addEventListener('input', (e) => {
+        customerSearch = e.target.value;
+        cusSelectEl.innerHTML = buildCustomerOptionsHtml(customerSearch);
+      });
+    }
+
+    cusSelectEl.addEventListener('change', (e) => {
       draft.customerId = e.target.value;
       // Đổi khách hàng -> tự động tính lại toàn bộ đơn giá theo khách mới
       for (const it of draft.items) it.manualOverride = false;
       recalcAllItems(true);
       renderPos(container);
     });
+
+    const toggleExtraBtn = container.querySelector('#pos-btn-toggle-extra');
+    const extraPanelEl = container.querySelector('#pos-extra-panel');
+    if (toggleExtraBtn && extraPanelEl) {
+      toggleExtraBtn.addEventListener('click', () => {
+        showExtraOptions = extraPanelEl.classList.contains('hidden');
+        extraPanelEl.classList.toggle('hidden', !showExtraOptions);
+        toggleExtraBtn.textContent = showExtraOptions
+          ? '▾ Ẩn tùy chọn Chiết khấu thêm / Phí ship'
+          : '▸ + Chiết khấu thêm / Phí chành xe (tùy chọn)';
+      });
+    }
 
     const cusDiscBtn = container.querySelector('#pos-btn-cus-disc');
     if (cusDiscBtn && customer) {
@@ -675,6 +697,7 @@
     container.querySelector('#pos-btn-add-cus').addEventListener('click', () => {
       SiPro.Views.openCustomerModal(null, (created) => {
         draft.customerId = created.id;
+        customerSearch = '';
         recalcAllItems(true);
         App.renderCurrentView();
       });
@@ -685,46 +708,129 @@
     });
 
     container.querySelector('#pos-btn-clear-all').addEventListener('click', () => {
-      draft = createFreshDraft();
-      searchQuery = '';
-      renderPos(container);
+      const doClear = () => {
+        draft = createFreshDraft();
+        searchQuery = '';
+        customerSearch = '';
+        showExtraOptions = false;
+        renderPos(container);
+      };
+      if (draft.items.length > 0) {
+        App.confirm(
+          'Xóa trắng hóa đơn đang lập?',
+          `Hóa đơn đang có ${draft.items.length} dòng hàng. Bạn có chắc muốn xóa trắng để lập đơn mới?`,
+          doClear
+        );
+      } else {
+        doClear();
+      }
     });
 
+    // Tìm mã hàng mượt mà (không vẽ lại toàn trang nên không bao giờ bị lỗi gõ dấu tiếng Việt!)
     const searchInput = container.querySelector('#pos-prod-search');
+    const searchHost = container.querySelector('#pos-search-host');
+    let currentMatches = [];
+    let highlightIdx = 0;
+
+    const renderSearchDropdown = () => {
+      const raw = searchQuery.trim();
+      if (!raw) {
+        currentMatches = [];
+        highlightIdx = 0;
+        if (searchHost) searchHost.innerHTML = '';
+        return;
+      }
+      currentMatches = findProductMatches(raw);
+      if (highlightIdx >= currentMatches.length) highlightIdx = 0;
+
+      if (!searchHost) return;
+      if (currentMatches.length > 0) {
+        searchHost.innerHTML = `
+          <div class="pos-search-results">
+            ${currentMatches
+              .map((p, i) => {
+                const res = D.resolveProductDiscount(db, draft.customerId, p, 1);
+                const ppr = Number(p.piecesPerRi) > 0 ? p.piecesPerRi : U.inferPiecesPerRi(p.code, db.settings, false);
+                const brand = String(p.brand || p.category || U.detectBrand(p.name, p.code) || 'KHÁC').toUpperCase();
+                return `
+                  <div class="pos-search-item ${i === highlightIdx ? 'active' : ''}" data-pick-prod="${p.id}" style="${i === highlightIdx ? 'background:var(--primary-soft);' : ''}">
+                    ${U.productThumbHtml(p, 'sm')}
+                    <div class="flex-1" style="min-width:0;">
+                      <div class="font-semibold">
+                        <span class="font-mono text-primary">${U.escapeHtml(p.code)}</span> — ${U.escapeHtml(p.name)}
+                      </div>
+                      <div class="text-muted" style="font-size:11.5px;">
+                        <span class="fashion-tag size">${ppr} cái/ri</span>
+                        <span class="fashion-tag color">${U.escapeHtml(brand)}</span>
+                        • Giá shop: ${U.formatVND(p.wholesalePrice)}
+                        ${res.label && res.source !== 'none' ? ` • <span class="text-primary font-semibold">${U.escapeHtml(res.label)}</span>` : ''}
+                      </div>
+                    </div>
+                    <div class="text-right nowrap">
+                      <div class="font-bold text-primary num">${U.formatVND(res.finalUnitPrice)}/cái</div>
+                      <div class="text-muted num" style="font-size:11px;">1 ri = ${U.formatVND(res.finalUnitPrice * ppr)}</div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+        searchHost.querySelectorAll('[data-pick-prod]').forEach((el) => {
+          el.addEventListener('mousedown', (ev) => {
+            ev.preventDefault();
+            addProductToDraft(el.dataset.pickProd);
+          });
+        });
+      } else {
+        searchHost.innerHTML = `
+          <div class="pos-search-results">
+            <div style="padding:12px 14px;" class="flex items-center justify-between gap-2">
+              <div class="text-secondary" style="font-size:13px;">Không tìm thấy mã hàng "<strong>${U.escapeHtml(raw)}</strong>".</div>
+              <button type="button" class="btn btn-primary btn-xs" id="pos-btn-create-from-search">+ Tạo nhanh "${U.escapeHtml(raw)}"</button>
+            </div>
+          </div>
+        `;
+        const createBtn = searchHost.querySelector('#pos-btn-create-from-search');
+        if (createBtn) {
+          createBtn.addEventListener('click', () => {
+            const looksLikeCode = /^[0-9A-Za-z_-]{3,16}$/.test(raw);
+            SiPro.Views.openProductModal(
+              null,
+              (created) => addProductToDraft(created.id),
+              looksLikeCode ? { code: raw.toUpperCase() } : { name: raw }
+            );
+          });
+        }
+      }
+    };
+
     searchInput.addEventListener('input', (e) => {
       searchQuery = e.target.value;
-      renderPos(container);
-      const re = container.querySelector('#pos-prod-search');
-      if (re) {
-        re.focus();
-        re.setSelectionRange(re.value.length, re.value.length);
-      }
+      highlightIdx = 0;
+      renderSearchDropdown();
     });
     searchInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && searchMatches.length > 0) {
+      if (e.key === 'ArrowDown' && currentMatches.length > 0) {
         e.preventDefault();
-        addProductToDraft(searchMatches[0].id);
+        highlightIdx = (highlightIdx + 1) % currentMatches.length;
+        renderSearchDropdown();
+      } else if (e.key === 'ArrowUp' && currentMatches.length > 0) {
+        e.preventDefault();
+        highlightIdx = (highlightIdx - 1 + currentMatches.length) % currentMatches.length;
+        renderSearchDropdown();
+      } else if (e.key === 'Enter' && currentMatches.length > 0) {
+        e.preventDefault();
+        const picked = currentMatches[highlightIdx] || currentMatches[0];
+        if (picked) addProductToDraft(picked.id);
       } else if (e.key === 'Escape') {
         searchQuery = '';
-        renderPos(container);
+        searchInput.value = '';
+        renderSearchDropdown();
       }
     });
-
-    container.querySelectorAll('[data-pick-prod]').forEach((el) => {
-      el.addEventListener('click', () => addProductToDraft(el.dataset.pickProd));
-    });
-
-    const createFromSearchBtn = container.querySelector('#pos-btn-create-from-search');
-    if (createFromSearchBtn) {
-      createFromSearchBtn.addEventListener('click', () => {
-        const raw = searchQuery.trim();
-        const looksLikeCode = /^[0-9A-Za-z_-]{3,16}$/.test(raw);
-        SiPro.Views.openProductModal(
-          null,
-          (created) => addProductToDraft(created.id),
-          looksLikeCode ? { code: raw.toUpperCase() } : { name: raw }
-        );
-      });
+    if (searchQuery.trim()) {
+      renderSearchDropdown();
     }
 
     // Cập nhật tức thời không phá hủy DOM (tránh mất cú click đầu tiên vào Lưu/In)
@@ -1084,6 +1190,7 @@
         shopPrice: prod ? Math.round(Number(prod.wholesalePrice) || 0) : Math.round(Number(it.shopPrice) || 0),
         costPrice: prod ? Math.round(Number(prod.importPrice) || 0) : Math.round(Number(it.costPrice) || 0),
         unitPrice: Math.round(Number(it.unitPrice) || 0),
+        levelId: it.levelId || '',
         discountType: it.discountType,
         discountValue: Number(it.discountValue) || 0,
         discountSource: it.discountSource,
@@ -1195,6 +1302,7 @@
     draft = createFreshDraft();
     draft.customerId = customerId;
     searchQuery = '';
+    customerSearch = '';
     SiPro.App.navigate('pos');
   }
 
@@ -1220,7 +1328,7 @@
           piecesPerRi: ppr,
           totalPieces: Math.round(ri * ppr * 100) / 100,
           shopPrice: Number(it.shopPrice) || Number(it.unitPrice) || 0,
-          manualOverride: it.discountSource === 'manual',
+          manualOverride: it.discountSource === 'manual' || it.discountSource === 'customer_level',
         });
       }),
       extraDiscountPerPiece: Number(inv.extraDiscountPerPiece) || 0,
@@ -1233,6 +1341,7 @@
       note: inv.note || '',
     };
     searchQuery = '';
+    customerSearch = '';
     App.navigate('pos');
   }
 
@@ -1278,6 +1387,7 @@
       return item;
     });
     searchQuery = '';
+    customerSearch = '';
     App.toast(`Đã sao chép hóa đơn ${inv.code} sang hóa đơn mới ${draft.code}`, 'info');
     App.navigate('pos');
   }
@@ -1285,6 +1395,8 @@
   function resetPosDraft() {
     draft = null;
     searchQuery = '';
+    customerSearch = '';
+    showExtraOptions = false;
   }
 
   SiPro.Views.renderPos = renderPos;

@@ -1,6 +1,6 @@
 {
   "name": "si-thoi-trang-60",
-  "version": "6.0.0",
+  "version": "6.2.0",
   "description": "Sỉ Thời Trang 6.0 — Phần mềm Desktop Quản Lý Bán Sỉ Quần Áo, Nhiều Mức Chiết Khấu & Công Nợ",
   "main": "electron/main.js",
   "author": "Sỉ Thời Trang 6.0",
