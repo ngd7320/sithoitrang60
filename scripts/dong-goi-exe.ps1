@@ -90,6 +90,39 @@ try {
         }
     }
 
+    # Tim trinh bien dich .NET C# co san tren Windows
+    $cscCandidates = @(
+        (Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'),
+        (Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe')
+    )
+    $cscPath = $cscCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+
+    # Bien dich trinh khoi dong nhanh native (SiThoiTrang60.exe) vao stage & thu muc goc
+    $launcherCs = Join-Path $RootDir 'scripts\LauncherTemplate.cs'
+    $stagedLauncher = Join-Path $stageDir 'SiThoiTrang60.exe'
+    $rootLauncher = Join-Path $RootDir 'SiThoiTrang60.exe'
+    if ($cscPath -and (Test-Path -LiteralPath $launcherCs)) {
+        Write-Host '[2.5/4] Dang bien dich trinh khoi dong nhanh (SiThoiTrang60.exe)...'
+        $lArgs = @(
+            '/nologo',
+            '/optimize+',
+            '/target:winexe',
+            '/codepage:65001',
+            ('/out:' + $stagedLauncher),
+            '/reference:System.dll'
+        )
+        if (Test-Path -LiteralPath $icoPath) {
+            $lArgs += ('/win32icon:' + $icoPath)
+        }
+        $lArgs += $launcherCs
+        $lOut = & $cscPath @lArgs 2>&1
+        if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $stagedLauncher)) {
+            Copy-Item -LiteralPath $stagedLauncher -Destination $rootLauncher -Force -ErrorAction SilentlyContinue
+        } else {
+            Write-Warning ("Khong bien dich duoc Launcher: " + ($lOut -join ' '))
+        }
+    }
+
     $rootFiles = @(
         'MoPhanMemBanSi.bat',
         'MoPhanMemBanSi_AnCuaSo.vbs',
@@ -116,12 +149,6 @@ try {
     }
     Copy-Item -LiteralPath $zipPath -Destination $outPortable -Force
 
-    # Tim trinh bien dich .NET C# co san tren Windows
-    $cscCandidates = @(
-        (Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'),
-        (Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe')
-    )
-    $cscPath = $cscCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     $templateCs = Join-Path $RootDir 'scripts\InstallerTemplate.cs'
 
     if ($cscPath -and (Test-Path -LiteralPath $templateCs)) {

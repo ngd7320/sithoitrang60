@@ -95,6 +95,8 @@ try {
 
     $allowedRootFiles = @(
         'version.json',
+        'release-config.json',
+        'SiThoiTrang60.exe',
         'MoPhanMemBanSi.bat',
         'MoPhanMemBanSi_AnCuaSo.vbs',
         'TaoShortcutDesktop.bat',
@@ -105,7 +107,11 @@ try {
     foreach ($rf in $allowedRootFiles) {
         $srcRf = Join-Path $sourceRoot $rf
         if (Test-Path -LiteralPath $srcRf -PathType Leaf) {
-            Copy-Item -LiteralPath $srcRf -Destination (Join-Path $RootDir $rf) -Force
+            try {
+                Copy-Item -LiteralPath $srcRf -Destination (Join-Path $RootDir $rf) -Force
+            } catch {
+                # Neu file dang chay bi khoa, bo qua khong lam vo qua trinh cap nhat
+            }
         }
     }
 

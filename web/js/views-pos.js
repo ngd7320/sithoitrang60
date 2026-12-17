@@ -336,7 +336,7 @@
                     ? `<input type="text" class="input input-sm" id="pos-cus-filter" style="width:190px;" placeholder="Lọc nhanh mã/tên KH..." value="${U.escapeHtml(customerSearch)}" />`
                     : ''
                 }
-                <select class="select flex-1" id="pos-customer-select" style="min-width:220px; font-weight:600;">
+                <select class="select flex-1" id="pos-customer-select" style="min-width:160px; font-weight:600;">
                   ${buildCustomerOptionsHtml(customerSearch)}
                 </select>
               </div>
@@ -404,17 +404,17 @@
                         <div class="empty-state-title">Chưa có mã hàng nào trên hóa đơn</div>
                         <div>Gõ <strong>Mã hàng</strong> (VD: <code>1BTWB401</code>) ở ô phía trên rồi bấm <strong>Enter</strong>. Phần mềm tự điền <strong>Cái/ri</strong> (1→8, 2→6, 3→5, 4→4, 5→7, 6→10, 7→3), <strong>Giá Shop</strong> và <strong>Đơn giá riêng</strong> của khách!</div>
                       </div>`
-                    : `<table class="table table-compact">
+                    : `<table class="table table-compact pos-table">
                         <thead>
                           <tr>
                             <th style="width:26px;" class="text-center">#</th>
                             <th>Mã hàng &amp; Tên quần áo</th>
-                            <th style="width:74px;" class="text-center">Số ri</th>
-                            <th style="width:62px;" class="text-center">Cái/ri</th>
-                            <th style="width:186px;">Giá nền &amp; Chiết khấu</th>
-                            <th style="width:98px;" class="text-right">Đơn giá</th>
-                            <th style="width:104px;" class="text-right">Thành tiền</th>
-                            <th style="width:28px;"></th>
+                            <th style="width:70px;" class="text-center">Số ri</th>
+                            <th style="width:58px;" class="text-center">Cái/ri</th>
+                            <th style="width:174px;">Giá nền &amp; Chiết khấu</th>
+                            <th style="width:94px;" class="text-right">Đơn giá</th>
+                            <th style="width:102px;" class="text-right">Thành tiền</th>
+                            <th style="width:26px;"></th>
                           </tr>
                         </thead>
                         <tbody>

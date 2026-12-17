@@ -9,12 +9,14 @@
   'use strict';
   const SiPro = (global.SiPro = global.SiPro || {});
 
+  const DEFAULT_MANIFEST_URL = 'https://github.com/ngd7320/sithoitrang60/releases/latest/download/latest.json';
+
   let localVersionInfo = {
-    version: '6.3.0',
+    version: '6.4.0',
     buildDate: '',
     channel: 'stable',
     canAutoUpdate: false,
-    defaultManifestUrl: '',
+    defaultManifestUrl: DEFAULT_MANIFEST_URL,
     notes: [],
   };
   let lastCheckResult = null;
@@ -51,7 +53,7 @@
 
   function getEffectiveManifestUrl() {
     const st = (SiPro.App && SiPro.App.db && SiPro.App.db.settings) || {};
-    return String(st.updateManifestUrl || localVersionInfo.defaultManifestUrl || '').trim();
+    return String(st.updateManifestUrl || localVersionInfo.defaultManifestUrl || DEFAULT_MANIFEST_URL).trim();
   }
 
   function updateTopbarBadge(checkRes) {
@@ -202,7 +204,7 @@
       if (checkRes.hasUpdate) {
         statusHost.innerHTML = `
           <div class="alert-banner alert-teal" style="display:block; margin-bottom:0;">
-            <div class="font-bold" style="font-size:14px;">🎉 Đã có phiên bản mới: v${U.escapeHtml(checkRes.latestVersion)} <span class="text-muted font-semibold" style="font-size:12px;">(đang dùng v${U.escapeHtml(checkRes.currentVersion)})</span></div>
+            <div class="font-bold" style="font-size:14px;">🎉 Đã kết nối mạng — Có phiên bản mới: v${U.escapeHtml(checkRes.latestVersion)} <span class="text-muted font-semibold" style="font-size:12px;">(đang dùng v${U.escapeHtml(checkRes.currentVersion)})</span></div>
             ${checkRes.buildDate ? `<div class="text-muted" style="font-size:12px;">Ngày phát hành: ${U.escapeHtml(checkRes.buildDate)}</div>` : ''}
             <div class="mt-2" style="font-size:12.5px;"><strong>Nội dung nâng cấp:</strong>${notesHtml}</div>
             ${checkRes.sha256 ? `<div class="mt-2 text-muted font-mono" style="font-size:11px; word-break:break-all;">SHA-256: ${U.escapeHtml(checkRes.sha256)}</div>` : ''}
@@ -214,11 +216,19 @@
           </div>
         `;
         applyBtn.classList.toggle('hidden', !isServer || !checkRes.packageUrl);
+      } else if (checkRes.releaseNotPublished) {
+        statusHost.innerHTML = `
+          <div class="alert-banner alert-warn" style="display:block; margin-bottom:0;">
+            <div class="font-bold">🌐 Đã kết nối Internet tới GitHub (hiện tại v${U.escapeHtml(checkRes.currentVersion)})</div>
+            <div class="text-secondary mt-1" style="font-size:12.5px;">Kho GitHub chưa có bản phát hành Release nào. Để bật cập nhật tự động cho các máy khách hàng, hãy nhấp đúp file <code>DayLenGitHub.bat</code> trong thư mục phần mềm!</div>
+          </div>
+        `;
+        applyBtn.classList.add('hidden');
       } else {
         statusHost.innerHTML = `
           <div class="alert-banner alert-info" style="display:block; margin-bottom:0;">
-            <div class="font-bold">✓ Bạn đang sử dụng phiên bản mới nhất (v${U.escapeHtml(checkRes.currentVersion)})!</div>
-            <div class="text-secondary mt-1" style="font-size:12.5px;">Không cần cập nhật thêm vào lúc này.</div>
+            <div class="font-bold">✓ Đã kết nối mạng — Bạn đang dùng phiên bản mới nhất (v${U.escapeHtml(checkRes.currentVersion)})!</div>
+            <div class="text-secondary mt-1" style="font-size:12.5px;">Hệ thống tự động kiểm tra bản mới mỗi lần mở phần mềm.</div>
           </div>
         `;
         applyBtn.classList.add('hidden');
@@ -357,7 +367,7 @@
     if (url && st.autoCheckUpdates !== false) {
       setTimeout(() => {
         checkForUpdates(url, { silent: true }).catch(() => {});
-      }, 2200);
+      }, 150);
     }
   }
 

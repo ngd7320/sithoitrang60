@@ -44,13 +44,41 @@ $MimeMap = @{
 
 $script:LastBackup = [DateTime]::MinValue
 try {
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls11 -bor [Net.SecurityProtocolType]::Tls
-} catch {}
+    # Bat TLS 1.2 va TLS 1.3 (3072 | 12288) de ket noi on dinh toi GitHub HTTPS tren Windows 10/11
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor 12288
+} catch {
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
+}
+
+function Invoke-HttpFetchBytes {
+    param([string]$Url, [int]$TimeoutMs = 20000)
+    $req = [System.Net.HttpWebRequest]::Create($Url)
+    $req.Method = 'GET'
+    $req.UserAgent = 'SiThoiTrang60-Updater/6.4'
+    $req.AllowAutoRedirect = $true
+    $req.MaximumAutomaticRedirections = 10
+    $req.Timeout = $TimeoutMs
+    $req.ReadWriteTimeout = $TimeoutMs
+    $proxy = [System.Net.WebRequest]::GetSystemWebProxy()
+    if ($proxy) {
+        $proxy.Credentials = [System.Net.CredentialCache]::DefaultNetworkCredentials
+        $req.Proxy = $proxy
+    }
+    $resp = $req.GetResponse()
+    try {
+        $stream = $resp.GetResponseStream()
+        $ms = New-Object System.IO.MemoryStream
+        $stream.CopyTo($ms)
+        return $ms.ToArray()
+    } finally {
+        $resp.Close()
+    }
+}
 
 function Get-LocalVersionInfo {
     $fallback = @{
         appName            = 'Sỉ Thời Trang 6.0'
-        version            = '6.3.0'
+        version            = '6.4.0'
         buildDate          = ''
         channel            = 'stable'
         defaultManifestUrl = ''
@@ -208,10 +236,8 @@ try {
                     Send-TextResponse -Response $res -StatusCode 400 -ContentType 'application/json; charset=utf-8' -Text '{"ok":false,"error":"Chua cau hinh duong dan latest.json"}'
                     continue
                 }
-                $wc = New-Object System.Net.WebClient
-                $wc.Encoding = [System.Text.Encoding]::UTF8
-                $wc.Headers.Add('User-Agent', 'SiThoiTrang60-Updater/6.1')
-                $remoteText = $wc.DownloadString($manifestUrl)
+                $rawBytes = Invoke-HttpFetchBytes -Url $manifestUrl -TimeoutMs 18000
+                $remoteText = [System.Text.Encoding]::UTF8.GetString($rawBytes)
                 $remote = $remoteText | ConvertFrom-Json
                 $latestVer = if ($remote.version) { [string]$remote.version } else { $ver.version }
                 $baseUri = [System.Uri]$manifestUrl
@@ -242,9 +268,8 @@ try {
                         $zipBytes = [System.Convert]::FromBase64String([string]$payload.zipBase64)
                         [System.IO.File]::WriteAllBytes($tmpZip, $zipBytes)
                     } elseif ($payload.packageUrl) {
-                        $wc = New-Object System.Net.WebClient
-                        $wc.Headers.Add('User-Agent', 'SiThoiTrang60-Updater/6.1')
-                        $wc.DownloadFile([string]$payload.packageUrl, $tmpZip)
+                        $pkgBytes = Invoke-HttpFetchBytes -Url ([string]$payload.packageUrl) -TimeoutMs 45000
+                        [System.IO.File]::WriteAllBytes($tmpZip, $pkgBytes)
                     } else {
                         Send-TextResponse -Response $res -StatusCode 400 -ContentType 'application/json; charset=utf-8' -Text '{"ok":false,"error":"Thieu goi cap nhat .zip"}'
                         continue

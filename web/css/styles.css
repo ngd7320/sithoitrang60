@@ -621,8 +621,8 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 
 .quick-add-grid {
   display: grid;
-  grid-template-columns: 112px minmax(200px, 2fr) 108px 74px 124px 118px 118px auto;
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 12px;
   align-items: end;
 }
 
@@ -683,6 +683,7 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
   padding: 7.5px 11px;
   background: var(--bg-input);
   color: var(--text-main);
+  max-width: 100%;
   outline: none;
   transition: border-color 0.14s, box-shadow 0.14s;
 }
@@ -693,11 +694,22 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 }
 .select option { background: var(--bg-surface-solid); color: var(--text-main); }
 .input-sm, .select-sm { padding: 5.5px 9px; font-size: 13px; border-radius: 8px; }
-.input-search { min-width: 240px; }
+.input-search { min-width: 220px; max-width: 100%; }
+
+.grid-2 > *, .grid-3 > *, .form-grid > *, .quick-add-grid > *, .flex > .flex-1, .toolbar-group > * {
+  min-width: 0;
+}
 
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
 .form-full { grid-column: 1 / -1; }
-.form-field { display: flex; flex-direction: column; gap: 5px; }
+.form-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.form-field > .input,
+.form-field > .select,
+.form-field > .textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
 .form-label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
 .form-label .req { color: var(--red); }
 .form-hint { font-size: 11.5px; color: var(--text-muted); }
@@ -742,6 +754,15 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 .table tbody tr:hover { background: var(--bg-row-hover); }
 .table tbody tr:last-child td { border-bottom: none; }
 .table-compact th, .table-compact td { padding: 7.5px 10px; }
+.pos-table { table-layout: auto; width: 100%; }
+.pos-table th { padding: 8px 6px; font-size: 11px; }
+.pos-table td { padding: 7px 6px; overflow-wrap: anywhere; }
+.pos-table .input, .pos-table .select { min-width: 0; max-width: 100%; }
+.pos-table input[type="number"]::-webkit-inner-spin-button,
+.pos-table input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
 
 /* ---------- Fashion Lookbook Cards & Thumbnails ---------- */
 .prod-thumb {
@@ -993,33 +1014,70 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 .bar-label { font-size: 11.5px; color: var(--text-secondary); font-weight: 600; }
 
 /* ---------- Print Preview & Pure White Paper Isolation ---------- */
-.print-preview-stage { background: #2d263d; padding: 18px; border-radius: 12px; max-height: 62vh; overflow: auto; display: flex; justify-content: center; }
-.print-sheet { background: #ffffff !important; color: #000000 !important; font-family: "Segoe UI", Arial, sans-serif; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); }
-.print-sheet * { color: inherit; }
-.print-sheet.format-a4 { width: 210mm; padding: 10mm 12mm; font-size: 12px; }
-.print-sheet.format-a5_landscape { width: 210mm; padding: 4.5mm 7mm; font-size: 11px; }
+.print-preview-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.print-preview-stage {
+  background: #2d263d;
+  padding: 14px;
+  border-radius: 12px;
+  max-height: 62vh;
+  overflow: auto;
+  text-align: center;
+}
+.print-scale-outer {
+  display: inline-block;
+  vertical-align: top;
+  position: relative;
+  text-align: left;
+  margin: 0 auto;
+}
+.print-scale-inner {
+  transform-origin: top left;
+}
+.print-sheet {
+  background: #ffffff !important;
+  color: #000000 !important;
+  font-family: "Segoe UI", Arial, sans-serif;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+.print-sheet, .print-sheet * { box-sizing: border-box; color: inherit; }
+.print-sheet.format-a4 { width: 210mm; max-width: 210mm; min-height: 297mm; padding: 8mm; font-size: 12px; }
+.print-sheet.format-a5_landscape { width: 210mm; max-width: 210mm; min-height: 148mm; padding: 5mm; font-size: 11px; }
 .print-sheet.format-a5_landscape .inv-form-banner { padding-bottom: 4px; margin-bottom: 4px; }
-.print-sheet.format-a5_landscape .inv-form-logo { max-height: 42px; max-width: 62px; }
+.print-sheet.format-a5_landscape .inv-form-logo { max-height: 40px; max-width: 60px; }
 .print-sheet.format-a5_landscape .inv-form-brand-name { font-size: 18px; }
 .print-sheet.format-a5_landscape .inv-form-title { font-size: 17px; }
 .print-sheet.format-a5_landscape .inv-form-meta { margin-bottom: 4px; font-size: 11px; }
-.print-sheet.format-a5_landscape .inv-form-table th { padding: 3.5px 4px; font-size: 10.5px; }
-.print-sheet.format-a5_landscape .inv-form-table td { padding: 2.5px 4px; height: 18px; font-size: 10.8px; }
+.print-sheet.format-a5_landscape .inv-form-table th { padding: 3.5px 3px; font-size: 10.2px; }
+.print-sheet.format-a5_landscape .inv-form-table td { padding: 2.5px 4px; height: 18px; font-size: 10.6px; }
 .print-sheet.format-a5_landscape .inv-form-sum-table { font-size: 11.2px; }
 .print-sheet.format-a5_landscape .inv-form-sum-table tr.sum-bold td { font-size: 12px; }
 .print-sheet.format-a5_landscape .inv-form-words { margin: 4px 0 3px; font-size: 11px; }
 .print-sheet.format-a5_landscape .inv-form-signs { margin-top: 5px; font-size: 11.2px; }
 .print-sheet.format-a5_landscape .inv-form-sign-space { height: 22px; }
 .print-sheet.format-a5_landscape .print-table th,
-.print-sheet.format-a5_landscape .print-table td { padding: 3px 5px; }
+.print-sheet.format-a5_landscape .print-table td { padding: 3px 4px; }
 .print-sheet.format-a5_landscape .print-sign-space { height: 24px; }
-.print-sheet.format-a5 { width: 148mm; padding: 8mm; font-size: 11px; }
-.print-sheet.format-k80 { width: 80mm; padding: 4mm; font-size: 11px; }
+.print-sheet.format-a5 { width: 148mm; max-width: 148mm; min-height: 210mm; padding: 6mm; font-size: 11px; }
+.print-sheet.format-k80 { width: 80mm; max-width: 80mm; padding: 3mm; font-size: 10.8px; }
 
 /* Mẫu hóa đơn chuẩn kho (khớp đúng bố cục Excel giấy ngang YORI KIDS / WINBOKIDS) */
 .inv-form-banner {
   display: grid;
-  grid-template-columns: 44% 56%;
+  grid-template-columns: minmax(0, 44%) minmax(0, 56%);
   align-items: center;
   border-bottom: 1.5px solid #111;
   padding-bottom: 6px;
@@ -1030,6 +1088,7 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 .inv-form-logo {
   max-height: 50px;
@@ -1060,7 +1119,7 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 }
 .inv-form-meta {
   display: grid;
-  grid-template-columns: 56% 44%;
+  grid-template-columns: minmax(0, 56%) minmax(0, 44%);
   gap: 2px 14px;
   margin-bottom: 7px;
   font-size: 11.5px;
@@ -1070,19 +1129,24 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
   gap: 6px;
   padding: 1.5px 0;
   border-bottom: 1px dotted #d1d5db;
+  min-width: 0;
 }
 .inv-form-meta-label {
   font-weight: 700;
   white-space: nowrap;
-  min-width: 104px;
+  min-width: 100px;
+  flex-shrink: 0;
 }
 .inv-form-meta-label-r {
   font-weight: 700;
   white-space: nowrap;
-  min-width: 68px;
+  min-width: 64px;
+  flex-shrink: 0;
 }
 .inv-form-table {
   width: 100%;
+  max-width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   border: 1.5px solid #000;
   margin-bottom: 6px;
@@ -1094,24 +1158,33 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
   color: #000 !important;
   font-weight: 800;
   text-align: center;
-  padding: 5px 4px;
+  padding: 4px 3px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .inv-form-table td {
   border-left: 1px solid #000;
   border-right: 1px solid #000;
   border-top: 1px solid #e2e8f0;
   border-bottom: 1px solid #e2e8f0;
-  padding: 3.5px 5px;
+  padding: 3.5px 4px;
   height: 21px;
   vertical-align: middle;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.inv-form-table td.num,
+.inv-form-table td.font-mono {
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .inv-form-table tbody tr:last-child td {
   border-bottom: 1.5px solid #000;
 }
 .inv-form-footer-grid {
   display: grid;
-  grid-template-columns: 52% 48%;
+  grid-template-columns: minmax(0, 52%) minmax(0, 48%);
   gap: 6px 14px;
   align-items: start;
   margin-top: 4px;
@@ -1150,8 +1223,8 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 .print-doc-title { text-align: center; font-size: 17px; font-weight: 800; text-transform: uppercase; margin: 8px 0 4px; }
 .print-doc-meta { text-align: center; font-size: 12px; margin-bottom: 10px; }
 .print-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin-bottom: 10px; font-size: 12.5px; }
-.print-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-.print-table th, .print-table td { border: 1px solid #333; padding: 5px 6px; vertical-align: top; }
+.print-table { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 10px; }
+.print-table th, .print-table td { border: 1px solid #333; padding: 5px 5px; vertical-align: top; overflow-wrap: anywhere; word-break: break-word; }
 .print-table th { background: #f3eff8 !important; font-weight: 700; text-align: center; color: #000 !important; }
 .print-totals { margin-left: auto; width: 310px; max-width: 100%; }
 .print-totals-row { display: flex; justify-content: space-between; padding: 3px 0; }
@@ -1163,21 +1236,37 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 .print-sheet.format-k80 .print-header { display: block; text-align: center; }
 .print-sheet.format-k80 .print-info-grid { grid-template-columns: 1fr; }
 .print-sheet.format-k80 .print-totals { width: 100%; }
-.print-sheet.format-k80 .print-table th, .print-sheet.format-k80 .print-table td { border-left: none; border-right: none; padding: 3px 2px; font-size: 10.5px; }
+.print-sheet.format-k80 .print-table th, .print-sheet.format-k80 .print-table td { border-left: none; border-right: none; padding: 3px 2px; font-size: 10.2px; }
 .print-sheet.format-k80 .print-signs { display: none; }
 
 #print-root { display: none; }
 
 @media print {
-  html, body { background: #ffffff !important; background-image: none !important; color: #000000 !important; }
+  html, body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
   #app-root, #modal-root, #toast-root, #cmd-root { display: none !important; }
-  #print-root { display: block !important; }
-  #print-root .print-sheet { box-shadow: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
+  #print-root { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+  #print-root .print-sheet {
+    box-shadow: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 1360px) {
-  .quick-add-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1280px) {
+  .quick-add-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1180px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -1,6 +1,6 @@
 /**
  * SỉPro - Tạo mẫu in & Xem trước in chuyên nghiệp
- * Hỗ trợ: Hóa đơn A4 / A5 / K80 (kèm mã QR chuyển khoản VietQR), Phiếu thu nợ, Đối chiếu công nợ,
+ * Hỗ trợ: Hóa đơn A5 Ngang / A4 / A5 / K80 (khớp 100% khung giấy, không chèn QR/STK), Phiếu thu nợ, Đối chiếu công nợ,
  * Bảng báo giá riêng cho từng khách hàng, Phiếu nhập kho, Phiếu nhận trả hàng, Báo cáo lãi lỗ.
  */
 (function (global) {
@@ -38,18 +38,86 @@
     return '';
   }
 
+  function getPaperSpec(format) {
+    if (format === 'k80') {
+      return { label: 'Bill nhiệt K80 (80mm)', widthMm: 80, heightMm: 0, marginMm: 3, pageCss: '@page { size: 80mm auto; margin: 3mm; }' };
+    }
+    if (format === 'a5_landscape') {
+      return { label: 'A5 Ngang (210 × 148mm)', widthMm: 210, heightMm: 148, marginMm: 5, pageCss: '@page { size: A5 landscape; margin: 5mm; }' };
+    }
+    if (format === 'a5') {
+      return { label: 'A5 Dọc (148 × 210mm)', widthMm: 148, heightMm: 210, marginMm: 6, pageCss: '@page { size: A5 portrait; margin: 6mm; }' };
+    }
+    return { label: 'Khổ A4 Dọc (210 × 297mm)', widthMm: 210, heightMm: 297, marginMm: 8, pageCss: '@page { size: A4 portrait; margin: 8mm; }' };
+  }
+
   function applyPageSizeStyle(format) {
     const el = document.getElementById('dynamic-page-style');
     if (!el) return;
-    if (format === 'k80') {
-      el.textContent = '@page { size: 80mm auto; margin: 2mm; }';
-    } else if (format === 'a5_landscape') {
-      el.textContent = '@page { size: A5 landscape; margin: 5mm; }';
-    } else if (format === 'a5') {
-      el.textContent = '@page { size: A5 portrait; margin: 8mm; }';
-    } else {
-      el.textContent = '@page { size: A4 portrait; margin: 10mm; }';
+    el.textContent = getPaperSpec(format).pageCss;
+  }
+
+  function renderAndFitPreview(stageEl, metaEl, html, format) {
+    if (!stageEl) return;
+    applyPageSizeStyle(format);
+    stageEl.innerHTML = `<div class="print-scale-outer"><div class="print-scale-inner">${html}</div></div>`;
+    const outer = stageEl.querySelector('.print-scale-outer');
+    const inner = stageEl.querySelector('.print-scale-inner');
+    const sheet = stageEl.querySelector('.print-sheet');
+    if (!outer || !inner || !sheet) return;
+
+    const updateScale = () => {
+      if (!document.body.contains(stageEl)) return false;
+      inner.style.transform = '';
+      inner.style.width = '';
+      outer.style.width = '';
+      outer.style.height = '';
+
+      const naturalW = Math.max(sheet.offsetWidth, sheet.scrollWidth);
+      const naturalH = Math.max(sheet.offsetHeight, sheet.scrollHeight);
+      const availW = Math.max(200, stageEl.clientWidth - 28);
+      const scale = naturalW > availW ? Math.max(0.4, Math.min(1, availW / naturalW)) : 1;
+
+      inner.style.width = `${naturalW}px`;
+      inner.style.transformOrigin = 'top left';
+      inner.style.transform = scale < 1 ? `scale(${scale})` : 'none';
+      outer.style.width = `${Math.round(naturalW * scale)}px`;
+      outer.style.height = `${Math.round(naturalH * scale)}px`;
+
+      if (metaEl) {
+        const spec = getPaperSpec(format);
+        const mmToPx = naturalW > 0 ? naturalW / spec.widthMm : 3.7795;
+        const usedHeightMm = Math.round(naturalH / mmToPx);
+        const zoomPct = Math.round(scale * 100);
+        let fitBadge = '<span class="badge badge-green">Vừa khít khổ giấy</span>';
+        if (spec.heightMm > 0) {
+          if (usedHeightMm <= spec.heightMm + 1) {
+            fitBadge = `<span class="badge badge-green">Vừa khít 1 trang (${usedHeightMm}/${spec.heightMm}mm)</span>`;
+          } else {
+            fitBadge = `<span class="badge badge-amber">⚠ Nội dung dài (${usedHeightMm}/${spec.heightMm}mm) — sẽ tự sang trang 2 khi in</span>`;
+          }
+        }
+        metaEl.innerHTML = `
+          <div><strong>Khổ in:</strong> ${spec.label} • <strong>Lề chuẩn:</strong> ${spec.marginMm}mm • <strong>Thu phóng xem:</strong> ${zoomPct}%</div>
+          <div>${fitBadge}</div>
+        `;
+      }
+      return true;
+    };
+
+    if (stageEl._fitResizeHandler) {
+      window.removeEventListener('resize', stageEl._fitResizeHandler);
     }
+    requestAnimationFrame(() => {
+      updateScale();
+    });
+    const onResize = () => {
+      if (!updateScale()) {
+        window.removeEventListener('resize', onResize);
+      }
+    };
+    stageEl._fitResizeHandler = onResize;
+    window.addEventListener('resize', onResize);
   }
 
   function paymentMethodLabel(method) {
@@ -247,17 +315,30 @@
         <!-- Bảng chi tiết 9 cột chuẩn: STT | Mã hàng | Tên quần áo | Số ri | Cái/ri | Đơn giá | Thành tiền | Giá shop | Ghi chú -->
         <table class="inv-form-table">
           <thead>
-            <tr>
-              <th style="width:28px;">STT</th>
-              <th style="width:76px;">Mã hàng</th>
-              <th>Tên quần áo</th>
-              <th style="width:42px;">Số ri</th>
-              <th style="width:44px;">Cái/ri</th>
-              <th style="width:72px;">Đơn giá</th>
-              <th style="width:88px;">Thành tiền</th>
-              ${showShopPrice ? '<th style="width:70px;">Giá shop</th>' : ''}
-              <th style="width:76px;">Ghi chú</th>
-            </tr>
+            ${
+              showShopPrice
+                ? `<tr>
+                    <th style="width:4.5%;">STT</th>
+                    <th style="width:11.5%;">Mã hàng</th>
+                    <th style="width:29%;">Tên quần áo</th>
+                    <th style="width:6.5%;">Số ri</th>
+                    <th style="width:6.5%;">Cái/ri</th>
+                    <th style="width:10.5%;">Đơn giá</th>
+                    <th style="width:12.5%;">Thành tiền</th>
+                    <th style="width:9.5%;">Giá shop</th>
+                    <th style="width:9.5%;">Ghi chú</th>
+                  </tr>`
+                : `<tr>
+                    <th style="width:5%;">STT</th>
+                    <th style="width:12.5%;">Mã hàng</th>
+                    <th style="width:35.5%;">Tên quần áo</th>
+                    <th style="width:7%;">Số ri</th>
+                    <th style="width:7%;">Cái/ri</th>
+                    <th style="width:11%;">Đơn giá</th>
+                    <th style="width:12.5%;">Thành tiền</th>
+                    <th style="width:9.5%;">Ghi chú</th>
+                  </tr>`
+            }
           </thead>
           <tbody>${itemsRows}</tbody>
         </table>
@@ -994,13 +1075,15 @@
 
     const renderPreview = () => {
       const stage = document.getElementById('invoice-print-stage');
+      const meta = document.getElementById('invoice-print-meta');
       if (stage) {
-        stage.innerHTML = buildInvoiceSheetHtml(invoice, settings, { format: currentFormat, showDebt, showShopPrice });
+        const html = buildInvoiceSheetHtml(invoice, settings, { format: currentFormat, showDebt, showShopPrice });
+        renderAndFitPreview(stage, meta, html, currentFormat);
       }
     };
 
     const bodyHtml = `
-      <div class="toolbar mb-3">
+      <div class="toolbar mb-2">
         <div class="toolbar-group">
           <label class="form-label" style="margin:0;">Khổ giấy:</label>
           <div class="tabs" id="print-format-tabs">
@@ -1021,6 +1104,7 @@
           </label>
         </div>
       </div>
+      <div class="print-preview-meta" id="invoice-print-meta"></div>
       <div class="print-preview-stage" id="invoice-print-stage"></div>
     `;
 
@@ -1070,12 +1154,21 @@
     App.openModal({
       title,
       size: 'xl',
-      bodyHtml: `<div class="print-preview-stage">${html}</div>`,
+      bodyHtml: `
+        <div class="print-preview-meta" id="simple-print-meta"></div>
+        <div class="print-preview-stage" id="simple-print-stage"></div>
+      `,
       footerHtml: `
         <button type="button" class="btn btn-outline" data-close-modal>Đóng</button>
         <button type="button" class="btn btn-primary" id="btn-do-simple-print">In ngay / Xuất PDF</button>
       `,
       onOpen: (modalEl) => {
+        renderAndFitPreview(
+          modalEl.querySelector('#simple-print-stage'),
+          modalEl.querySelector('#simple-print-meta'),
+          html,
+          format
+        );
         modalEl.querySelector('#btn-do-simple-print').addEventListener('click', () => {
           triggerBrowserPrint(html, format);
         });

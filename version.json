@@ -1,14 +1,13 @@
 {
   "appName": "Sỉ Thời Trang 6.0",
-  "version": "6.3.0",
+  "version": "6.4.0",
   "buildDate": "2026-12-17",
   "channel": "stable",
   "defaultManifestUrl": "https://github.com/ngd7320/sithoitrang60/releases/latest/download/latest.json",
   "notes": [
-    "Thiết kế lại giao diện Sáng Dịu làm mặc định, tinh giản thanh công cụ & bảng lập hóa đơn 7 cột không còn bị cuộn ngang trên màn hình laptop",
-    "Thu gọn mặc định các khung nhập nhanh / tự điền giá / bảng quy tắc Hãng để giao diện hài hòa, thoáng rộng và dễ làm quen hơn",
-    "Sửa lỗi kế toán trừ kép công nợ khi hủy hóa đơn đã có phiếu trả hàng, đồng bộ doanh thu ròng & lãi giữa Tổng quan và Báo cáo",
-    "Sửa hiển thị rõ Giá chuẩn làm nền trên POS, trạng thái Khách trả dư (số dư âm), cho phép xóa trống tên người giao hàng, và tinh chỉnh vừa khít 1 mặt giấy A5 Ngang",
-    "Sửa chuẩn hóa giá trị khi chuyển loại mức chiết khấu, thêm kiểm tra trùng mã phiếu trả hàng & kẹp số ri trả không vượt quá số đã mua"
+    "Khởi động siêu nhanh bằng trình chạy native SiThoiTrang60.exe (bỏ chờ PowerShell lặp, mở app gần như tức thì)",
+    "Nâng cấp kết nối mạng OTA: hỗ trợ TLS 1.2/1.3, proxy hệ thống Windows, kiểm tra cập nhật tức thì khi mở app và báo rõ khi repo chưa phát hành Release",
+    "Chống tràn ô & chồng đè toàn giao diện: khóa min-width các ô nhập/lưới/thẻ và tối ưu bảng bán hàng POS & thêm nhanh 4 cột cân đối",
+    "Bản xem trước khi in khớp 100% với bản in thật (cùng lề giấy, bảng cố định 100% không tràn viền, tự thu phóng vừa khung & báo vừa khít 1 trang)"
   ]
 }

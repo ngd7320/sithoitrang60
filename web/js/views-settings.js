@@ -16,7 +16,7 @@
     const isServer = S.isServerMode();
     const serverInfo = S.getServerInfo();
     const backups = isServer ? await S.listServerBackups() : [];
-    const localVer = SiPro.Updater ? await SiPro.Updater.loadLocalVersion() : { version: '6.3.0', buildDate: '' };
+    const localVer = SiPro.Updater ? await SiPro.Updater.loadLocalVersion() : { version: '6.4.0', buildDate: '' };
     const effectiveManifestUrl = SiPro.Updater ? SiPro.Updater.getEffectiveManifestUrl() : st.updateManifestUrl || '';
 
     let currentLogoImg = st.shopLogo || '';
@@ -88,14 +88,14 @@
               <!-- Bảng quy ước Đầu mã -> Số Cái/ri -->
               <div class="form-field form-full">
                 <label class="form-label">Quy ước tự điền Số Cái / Ri theo chữ số đầu của Mã hàng</label>
-                <div class="summary-box" style="margin-top:0; padding:10px; display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px;">
+                <div class="summary-box" style="margin-top:0; padding:10px; display:grid; grid-template-columns:repeat(auto-fit, minmax(76px, 1fr)); gap:6px;">
                   ${['1', '2', '3', '4', '5', '6', '7']
                     .map((d) => {
                       const val = (st.riPrefixRules && st.riPrefixRules[d]) || U.DEFAULT_RI_PREFIX_MAP[d];
                       return `
-                        <div class="text-center">
+                        <div class="text-center" style="min-width:0;">
                           <div style="font-size:11px; color:var(--text-muted); font-weight:700; margin-bottom:3px;">Đầu ${d}</div>
-                          <input type="number" min="1" max="100" step="1" class="input input-sm num text-center font-bold" name="riRule_${d}" value="${val}" />
+                          <input type="number" min="1" max="100" step="1" class="input input-sm num text-center font-bold" style="width:100%;" name="riRule_${d}" value="${val}" />
                         </div>
                       `;
                     })

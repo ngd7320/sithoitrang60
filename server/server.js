@@ -87,7 +87,7 @@ function createAppServer(options) {
   function readVersionInfo() {
     const fallback = {
       appName: 'Sỉ Thời Trang 6.0',
-      version: '6.3.0',
+      version: '6.4.0',
       buildDate: '',
       channel: 'stable',
       defaultManifestUrl: '',
@@ -131,8 +131,8 @@ function createAppServer(options) {
       const req = client.get(
         parsed,
         {
-          headers: { 'User-Agent': 'SiThoiTrang60-Updater/6.1' },
-          timeout: 30000,
+          headers: { 'User-Agent': 'SiThoiTrang60-Updater/6.4' },
+          timeout: 20000,
         },
         (res) => {
           if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
@@ -143,7 +143,9 @@ function createAppServer(options) {
           }
           if (res.statusCode !== 200) {
             res.resume();
-            return reject(new Error(`Máy chủ cập nhật phản hồi lỗi HTTP ${res.statusCode}`));
+            const err = new Error(`Máy chủ cập nhật phản hồi lỗi HTTP ${res.statusCode}`);
+            err.statusCode = res.statusCode;
+            return reject(err);
           }
           const chunks = [];
           let total = 0;
@@ -288,8 +290,53 @@ function createAppServer(options) {
         if (!manifestUrl) {
           return sendJson(res, 400, { ok: false, error: 'Chưa cấu hình đường dẫn latest.json' });
         }
-        const rawBuf = await fetchRemoteBuffer(manifestUrl, 2 * 1024 * 1024);
-        const remote = JSON.parse(rawBuf.toString('utf8'));
+        let remote;
+        try {
+          const rawBuf = await fetchRemoteBuffer(manifestUrl, 2 * 1024 * 1024);
+          remote = JSON.parse(rawBuf.toString('utf8'));
+        } catch (fetchErr) {
+          // Dự phòng: nếu latest.json trả về 404 (chưa phát hành tag có latest.json), hỏi GitHub Releases API để báo chính xác cho người dùng
+          const ghMatch = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/releases\/latest\/download\//i.exec(manifestUrl);
+          if (ghMatch && fetchErr && fetchErr.statusCode === 404) {
+            try {
+              const apiBuf = await fetchRemoteBuffer(`https://api.github.com/repos/${ghMatch[1]}/${ghMatch[2]}/releases/latest`, 1024 * 1024);
+              const rel = JSON.parse(apiBuf.toString('utf8'));
+              const tagVer = String(rel.tag_name || ver.version).replace(/^v/i, '');
+              const zipAsset = (rel.assets || []).find((a) => /\.zip$/i.test(a.name));
+              const exeAsset = (rel.assets || []).find((a) => /\.exe$/i.test(a.name));
+              return sendJson(res, 200, {
+                ok: true,
+                currentVersion: ver.version,
+                latestVersion: tagVer,
+                hasUpdate: compareVersions(tagVer, ver.version) > 0,
+                buildDate: rel.published_at ? String(rel.published_at).slice(0, 10) : '',
+                notes: rel.body ? [String(rel.body).slice(0, 400)] : [],
+                packageUrl: zipAsset ? zipAsset.browser_download_url : '',
+                installerUrl: exeAsset ? exeAsset.browser_download_url : '',
+                sha256: '',
+                canAutoUpdate: true,
+                connectedOnline: true,
+              });
+            } catch (apiErr) {
+              if (apiErr && apiErr.statusCode === 404) {
+                return sendJson(res, 200, {
+                  ok: true,
+                  currentVersion: ver.version,
+                  latestVersion: ver.version,
+                  hasUpdate: false,
+                  releaseNotPublished: true,
+                  connectedOnline: true,
+                  notes: ['Kho GitHub đã kết nối mạng, nhưng bạn chưa tạo bản phát hành Release nào (hãy chạy DayLenGitHub.bat).'],
+                  packageUrl: '',
+                  installerUrl: '',
+                  sha256: '',
+                  canAutoUpdate: true,
+                });
+              }
+            }
+          }
+          throw fetchErr;
+        }
         const latestVersion = String(remote.version || ver.version).trim();
         const resolveUrl = (u) => {
           if (!u) return '';
@@ -310,6 +357,7 @@ function createAppServer(options) {
           installerUrl: resolveUrl(remote.installerUrl),
           sha256: String(remote.sha256 || '').trim(),
           canAutoUpdate: true,
+          connectedOnline: true,
         });
       }
 

@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Trình cài đặt phần mềm quản lý bán sỉ quần áo Sỉ Thời Trang 6.0")]
 [assembly: AssemblyCompany("Sỉ Thời Trang 6.0")]
 [assembly: AssemblyProduct("Sỉ Thời Trang 6.0")]
-[assembly: AssemblyVersion("6.3.0.0")]
-[assembly: AssemblyFileVersion("6.3.0.0")]
+[assembly: AssemblyVersion("6.4.0.0")]
+[assembly: AssemblyFileVersion("6.4.0.0")]
 
 namespace SiThoiTrang60Setup
 {
@@ -130,8 +130,31 @@ namespace SiThoiTrang60Setup
 
             string icoPath = Path.Combine(installDir, "assets\\siquanao60.ico");
             if (!File.Exists(icoPath)) icoPath = "shell32.dll,21";
+            string fastLauncher = Path.Combine(installDir, "SiThoiTrang60.exe");
             string vbsPath = Path.Combine(installDir, "MoPhanMemBanSi_AnCuaSo.vbs");
             string vbsArg = "\"" + vbsPath + "\"";
+            bool hasFast = File.Exists(fastLauncher);
+            string scTarget = hasFast ? fastLauncher : "wscript.exe";
+            string scArgs = hasFast ? "" : vbsArg;
+
+            string appVersion = "6.4.0";
+            try
+            {
+                string verFile = Path.Combine(installDir, "version.json");
+                if (File.Exists(verFile))
+                {
+                    string vTxt = File.ReadAllText(verFile);
+                    int idx = vTxt.IndexOf("\"version\"");
+                    if (idx >= 0)
+                    {
+                        int c1 = vTxt.IndexOf(':', idx);
+                        int q1 = vTxt.IndexOf('"', c1 + 1);
+                        int q2 = vTxt.IndexOf('"', q1 + 1);
+                        if (q1 >= 0 && q2 > q1) appVersion = vTxt.Substring(q1 + 1, q2 - q1 - 1);
+                    }
+                }
+            }
+            catch { }
 
             report(82, "Đang tạo biểu tượng (Shortcut)...");
             if (createDesktopShortcut)
@@ -139,8 +162,8 @@ namespace SiThoiTrang60Setup
                 string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
                 CreateShortcut(
                     Path.Combine(desktop, "Si Thoi Trang 6.0.lnk"),
-                    "wscript.exe",
-                    vbsArg,
+                    scTarget,
+                    scArgs,
                     installDir,
                     icoPath,
                     "Phần mềm quản lý bán sỉ quần áo & công nợ Sỉ Thời Trang 6.0");
@@ -155,8 +178,8 @@ namespace SiThoiTrang60Setup
 
                 CreateShortcut(
                     Path.Combine(smDir, "Si Thoi Trang 6.0.lnk"),
-                    "wscript.exe",
-                    vbsArg,
+                    scTarget,
+                    scArgs,
                     installDir,
                     icoPath,
                     "Phần mềm quản lý bán sỉ quần áo & công nợ Sỉ Thời Trang 6.0");
@@ -177,7 +200,7 @@ namespace SiThoiTrang60Setup
                 if (key != null)
                 {
                     key.SetValue("DisplayName", "Si Thoi Trang 6.0 - Quan Ly Ban Si Quan Ao", RegistryValueKind.String);
-                    key.SetValue("DisplayVersion", "6.1.0", RegistryValueKind.String);
+                    key.SetValue("DisplayVersion", appVersion, RegistryValueKind.String);
                     key.SetValue("Publisher", "Si Thoi Trang 6.0", RegistryValueKind.String);
                     key.SetValue("InstallLocation", installDir, RegistryValueKind.String);
                     key.SetValue("DisplayIcon", icoPath, RegistryValueKind.String);
@@ -189,14 +212,21 @@ namespace SiThoiTrang60Setup
 
             report(100, "Cài đặt hoàn tất thành công!");
 
-            if (launchAfter && File.Exists(vbsPath))
+            if (launchAfter)
             {
-                ProcessStartInfo psi = new ProcessStartInfo();
-                psi.FileName = "wscript.exe";
-                psi.Arguments = vbsArg;
-                psi.WorkingDirectory = installDir;
-                psi.UseShellExecute = true;
-                Process.Start(psi);
+                if (hasFast)
+                {
+                    Process.Start(new ProcessStartInfo(fastLauncher) { WorkingDirectory = installDir, UseShellExecute = true });
+                }
+                else if (File.Exists(vbsPath))
+                {
+                    ProcessStartInfo psi = new ProcessStartInfo();
+                    psi.FileName = "wscript.exe";
+                    psi.Arguments = vbsArg;
+                    psi.WorkingDirectory = installDir;
+                    psi.UseShellExecute = true;
+                    Process.Start(psi);
+                }
             }
         }
 

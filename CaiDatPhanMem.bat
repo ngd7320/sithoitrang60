@@ -40,7 +40,7 @@ if exist "%SRC_DIR%\assets" (
     if errorlevel 8 goto COPY_ERR
 )
 
-for %%F in (MoPhanMemBanSi.bat MoPhanMemBanSi_AnCuaSo.vbs TaoShortcutDesktop.bat GoCaiDatPhanMem.bat version.json release-config.json README.md) do (
+for %%F in (SiThoiTrang60.exe MoPhanMemBanSi.bat MoPhanMemBanSi_AnCuaSo.vbs TaoShortcutDesktop.bat GoCaiDatPhanMem.bat version.json release-config.json README.md) do (
     if exist "%SRC_DIR%\%%F" copy /Y "%SRC_DIR%\%%F" "%INSTALL_DIR%\%%F" >nul
 )
 
@@ -54,12 +54,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$install = $env:INSTALL_DIR; $q = [char]34; " ^
   "$ico = Join-Path $install 'assets\siquanao60.ico'; " ^
   "if (-not (Test-Path -LiteralPath $ico)) { $ico = 'shell32.dll,21' }; " ^
-  "$vbsArg = $q + (Join-Path $install 'MoPhanMemBanSi_AnCuaSo.vbs') + $q; " ^
+  "$fast = Join-Path $install 'SiThoiTrang60.exe'; " ^
+  "$useFast = Test-Path -LiteralPath $fast; " ^
+  "$target = if ($useFast) { $fast } else { 'wscript.exe' }; " ^
+  "$args = if ($useFast) { '' } else { $q + (Join-Path $install 'MoPhanMemBanSi_AnCuaSo.vbs') + $q }; " ^
   "$ws = New-Object -ComObject WScript.Shell; " ^
   "$desktop = [Environment]::GetFolderPath('Desktop'); " ^
   "$sc1 = $ws.CreateShortcut((Join-Path $desktop 'Si Thoi Trang 6.0.lnk')); " ^
-  "$sc1.TargetPath = 'wscript.exe'; " ^
-  "$sc1.Arguments = $vbsArg; " ^
+  "$sc1.TargetPath = $target; " ^
+  "if ($args) { $sc1.Arguments = $args }; " ^
   "$sc1.WorkingDirectory = $install; " ^
   "$sc1.IconLocation = $ico; " ^
   "$sc1.Description = 'Phan mem quan ly ban si quan ao va cong no Si Thoi Trang 6.0'; " ^
@@ -67,8 +70,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$smDir = Join-Path ([Environment]::GetFolderPath('Programs')) 'Si Thoi Trang 6.0'; " ^
   "if (-not (Test-Path -LiteralPath $smDir)) { New-Item -ItemType Directory -Path $smDir -Force | Out-Null }; " ^
   "$sc2 = $ws.CreateShortcut((Join-Path $smDir 'Si Thoi Trang 6.0.lnk')); " ^
-  "$sc2.TargetPath = 'wscript.exe'; " ^
-  "$sc2.Arguments = $vbsArg; " ^
+  "$sc2.TargetPath = $target; " ^
+  "if ($args) { $sc2.Arguments = $args }; " ^
   "$sc2.WorkingDirectory = $install; " ^
   "$sc2.IconLocation = $ico; " ^
   "$sc2.Description = 'Phan mem quan ly ban si quan ao va cong no Si Thoi Trang 6.0'; " ^
@@ -83,7 +86,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
 echo [4/4] Dang dang ky ung dung trong Windows (Installed Apps)...
 set "UNINST_KEY=HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\SiThoiTrang60"
 reg add "%UNINST_KEY%" /v "DisplayName" /t REG_SZ /d "Si Thoi Trang 6.0 - Quan Ly Ban Si Quan Ao" /f >nul
-reg add "%UNINST_KEY%" /v "DisplayVersion" /t REG_SZ /d "6.3.0" /f >nul
+reg add "%UNINST_KEY%" /v "DisplayVersion" /t REG_SZ /d "6.4.0" /f >nul
 reg add "%UNINST_KEY%" /v "Publisher" /t REG_SZ /d "Si Thoi Trang 6.0" /f >nul
 reg add "%UNINST_KEY%" /v "InstallLocation" /t REG_SZ /d "%INSTALL_DIR%" /f >nul
 reg add "%UNINST_KEY%" /v "DisplayIcon" /t REG_SZ /d "%INSTALL_DIR%\assets\siquanao60.ico" /f >nul

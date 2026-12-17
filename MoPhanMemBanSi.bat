@@ -5,27 +5,28 @@ set "APP_DIR=%~dp0"
 set "PORT=3868"
 set "APP_URL=http://127.0.0.1:%PORT%"
 
-:: Kiem tra xem may chu cuc bo da chay chua
-powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $r = Invoke-WebRequest -UseBasicParsing -Uri '%APP_URL%/api/ping' -TimeoutSec 1; if ($r.StatusCode -eq 200) { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
-if %errorlevel%==0 goto OPEN_APP
-
-:: Uu tien dung Node.js neu may tinh da cai, neu khong dung PowerShell co san tren Windows
-where node >nul 2>&1
-if %errorlevel%==0 (
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath 'node' -ArgumentList ([char]34 + $env:APP_DIR + 'server\server.js' + [char]34) -WindowStyle Hidden"
-) else (
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File', ($env:APP_DIR + 'server\app-server.ps1'), '-Port', $env:PORT) -WindowStyle Hidden"
+:: Uu tien chay trinh khoi dong native SIEU NHANH (< 0.4s) neu co san
+if exist "%APP_DIR%SiThoiTrang60.exe" (
+    start "" "%APP_DIR%SiThoiTrang60.exe"
+    exit /b 0
 )
 
-:: Cho may chu san sang (toi da ~8 giay)
-set /a TRIES=0
-:WAIT_LOOP
-set /a TRIES+=1
-powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $r = Invoke-WebRequest -UseBasicParsing -Uri '%APP_URL%/api/ping' -TimeoutSec 1; if ($r.StatusCode -eq 200) { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
+:: Kiem tra nhanh cong 3868 bang curl.exe (co san tren Windows 10/11, ~15ms)
+where curl.exe >nul 2>&1
+if %errorlevel%==0 (
+    curl.exe -sf --connect-timeout 1 "%APP_URL%/api/ping" >nul 2>&1
+    if %errorlevel%==0 goto OPEN_APP
+)
+
+:: Khoi dong may chu an bang Node.js hoac PowerShell + cho trong 1 tien trinh duy nhat
+where node >nul 2>&1
+if %errorlevel%==0 (
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath 'node' -ArgumentList ([char]34 + $env:APP_DIR + 'server\server.js' + [char]34) -WindowStyle Hidden; $sw=[Diagnostics.Stopwatch]::StartNew(); while($sw.ElapsedMilliseconds -lt 6000){ try{$c=New-Object Net.Sockets.TcpClient('127.0.0.1',3868); $c.Close(); exit 0}catch{Start-Sleep -Milliseconds 35} }; exit 1" >nul 2>&1
+) else (
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File', ($env:APP_DIR + 'server\app-server.ps1'), '-Port', $env:PORT) -WindowStyle Hidden; $sw=[Diagnostics.Stopwatch]::StartNew(); while($sw.ElapsedMilliseconds -lt 8000){ try{$c=New-Object Net.Sockets.TcpClient('127.0.0.1',3868); $c.Close(); exit 0}catch{Start-Sleep -Milliseconds 50} }; exit 1" >nul 2>&1
+)
 if %errorlevel%==0 goto OPEN_APP
-if %TRIES% GEQ 16 goto FALLBACK_FILE
-powershell -NoProfile -Command "Start-Sleep -Milliseconds 500" >nul 2>&1
-goto WAIT_LOOP
+goto FALLBACK_FILE
 
 :OPEN_APP
 :: Mo duoi dang cua so phan mem desktop doc lap (Edge / Chrome App Mode)
