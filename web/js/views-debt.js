@@ -848,19 +848,13 @@
     if (!cus) return;
     const debt = S.getCustomerDebt(db, customerId);
     const st = db.settings || {};
-    const bankLine = st.bankAccount
-      ? `${SiPro.Print.getBankName(st.bankId)} - STK: ${st.bankAccount}${st.bankAccountName ? ' (' + st.bankAccountName + ')' : ''}`
-      : st.shopBank || '';
 
     const lines = [
       `Kính gửi Quý khách ${cus.name},`,
       `${st.shopName || 'Cửa hàng'} xin gửi thông báo đối chiếu công nợ tính đến ngày ${U.formatDate(new Date().toISOString())}:`,
       `• Số dư công nợ hiện tại: ${U.formatVND(debt)}`,
-      `  (${U.docSoTienViet(debt)})`,
+      `  (${U.docSoTienViet(Math.abs(debt))})`,
     ];
-    if (bankLine) {
-      lines.push(`• Tài khoản nhận thanh toán: ${bankLine}`);
-    }
     lines.push('Cảm ơn Quý khách đã luôn đồng hành!');
     const text = lines.join('\n');
 

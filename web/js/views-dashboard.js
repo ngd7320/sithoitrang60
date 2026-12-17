@@ -14,11 +14,19 @@
     const now = new Date();
 
     const validInvoices = (db.invoices || []).filter((i) => i.status !== 'draft' && i.status !== 'cancelled');
-    const todayInvoices = validInvoices.filter((i) => U.isSameDay(i.date, now));
-    const monthInvoices = validInvoices.filter((i) => U.isSameMonth(i.date, now));
+    const allReturns = db.salesReturns || [];
+    const todayInvoices = validInvoices.filter((i) => U.isSameDay(i.date || i.createdAt, now));
+    const monthInvoices = validInvoices.filter((i) => U.isSameMonth(i.date || i.createdAt, now));
+    const todayReturns = allReturns.filter((r) => U.isSameDay(r.date || r.createdAt, now));
+    const monthReturns = allReturns.filter((r) => U.isSameMonth(r.date || r.createdAt, now));
 
-    const todaySales = todayInvoices.reduce((s, i) => s + (Number(i.grandTotal) || 0), 0);
-    const monthSales = monthInvoices.reduce((s, i) => s + (Number(i.grandTotal) || 0), 0);
+    const todayGross = todayInvoices.reduce((s, i) => s + (Number(i.grandTotal) || 0), 0);
+    const todayRetAmt = todayReturns.reduce((s, r) => s + (Number(r.totalAmount) || 0), 0);
+    const todaySales = todayGross - todayRetAmt;
+
+    const monthGross = monthInvoices.reduce((s, i) => s + (Number(i.grandTotal) || 0), 0);
+    const monthRetAmt = monthReturns.reduce((s, r) => s + (Number(r.totalAmount) || 0), 0);
+    const monthSales = monthGross - monthRetAmt;
     const printedCount = validInvoices.filter((i) => i.status === 'printed' || (i.printCount || 0) > 0).length;
 
     const receivable = S.getTotalReceivable(db);
@@ -31,6 +39,7 @@
     }
     let monthCogs = 0;
     let monthRi = 0;
+    const missingCostSkus = new Set();
     for (const inv of monthInvoices) {
       for (const it of inv.items || []) {
         const ri = Number(it.ri !== undefined ? it.ri : it.qty) || 0;
@@ -44,23 +53,46 @@
             : matchedProd
             ? Number(matchedProd.importPrice) || 0
             : 0;
+        if (unitCost <= 0 && pieces > 0) {
+          missingCostSkus.add(String(it.productCode || it.productName || 'SKU').toUpperCase());
+        }
         monthCogs += Math.round(pieces * unitCost);
+      }
+    }
+    // Trừ phần hàng trả lại trong tháng để khớp 100% với Báo cáo tổng hợp
+    for (const ret of monthReturns) {
+      for (const it of ret.items || []) {
+        const ri = Number(it.ri !== undefined ? it.ri : it.qty) || 0;
+        const ppr = Math.max(1, Number(it.piecesPerRi) || 1);
+        const pieces = Number(it.totalPieces) > 0 ? Number(it.totalPieces) : Math.round(ri * ppr * 100) / 100;
+        monthRi -= ri;
+        const matchedProd = prodMap[it.productId] || prodByCode[String(it.productCode || '').toUpperCase()];
+        const unitCost =
+          it.costPrice !== undefined && it.costPrice !== null && Number(it.costPrice) > 0
+            ? Number(it.costPrice) || 0
+            : matchedProd
+            ? Number(matchedProd.importPrice) || 0
+            : 0;
+        monthCogs -= Math.round(pieces * unitCost);
       }
     }
     const monthProfit = monthSales - monthCogs;
     const totalLevelsCount = (db.customers || []).reduce((sum, c) => sum + ((c.discountLevels || []).length), 0);
 
-    // Doanh thu 7 ngày gần nhất
+    // Doanh thu ròng 7 ngày gần nhất (đã trừ hàng trả trong ngày)
     const chartDays = [];
     for (let offset = 6; offset >= 0; offset--) {
       const d = new Date(now);
       d.setDate(now.getDate() - offset);
-      const dayTotal = validInvoices
-        .filter((i) => U.isSameDay(i.date, d))
+      const daySales = validInvoices
+        .filter((i) => U.isSameDay(i.date || i.createdAt, d))
         .reduce((sum, i) => sum + (Number(i.grandTotal) || 0), 0);
+      const dayRet = allReturns
+        .filter((r) => U.isSameDay(r.date || r.createdAt, d))
+        .reduce((sum, r) => sum + (Number(r.totalAmount) || 0), 0);
       chartDays.push({
         label: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`,
-        value: dayTotal,
+        value: Math.max(0, daySales - dayRet),
       });
     }
     const maxChartVal = Math.max(1, ...chartDays.map((c) => c.value));
@@ -139,7 +171,10 @@
             </div>
           </div>
           <div class="kpi-value ${monthProfit >= 0 ? 'text-success' : 'text-danger'}">${U.formatVND(monthProfit)}</div>
-          <div class="kpi-sub"><strong>${activeProducts.length.toLocaleString('vi-VN')}</strong> mẫu quần áo • <strong>${totalLevelsCount}</strong> mức CK riêng</div>
+          <div class="kpi-sub">
+            <strong>${activeProducts.length.toLocaleString('vi-VN')}</strong> mẫu quần áo • <strong>${totalLevelsCount}</strong> mức CK riêng
+            ${missingCostSkus.size > 0 ? `<div class="text-warning" style="font-size:11px; margin-top:2px;">⚠ ${missingCostSkus.size} mẫu chưa nhập Giá chuẩn</div>` : ''}
+          </div>
         </div>
       </div>
 

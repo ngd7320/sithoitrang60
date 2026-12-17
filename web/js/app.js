@@ -75,7 +75,7 @@
         this.db = S.createSampleDb();
       }
 
-      this.applyTheme((this.db.settings && this.db.settings.uiTheme) || 'dark');
+      this.applyTheme((this.db.settings && this.db.settings.uiTheme) || 'light');
       this.bindGlobalEvents();
       this.refreshChrome();
       this.navigate('dashboard');
@@ -130,9 +130,12 @@
         this.navigate('pos');
       });
 
-      document.getElementById('btn-quick-debt').addEventListener('click', () => {
-        SiPro.Views.openDebtAdjustModal('payment', null);
-      });
+      const quickDebtBtn = document.getElementById('btn-quick-debt');
+      if (quickDebtBtn) {
+        quickDebtBtn.addEventListener('click', () => {
+          SiPro.Views.openDebtAdjustModal('payment', null);
+        });
+      }
 
       const guideQuickBtn = document.getElementById('btn-quick-guide');
       if (guideQuickBtn) {

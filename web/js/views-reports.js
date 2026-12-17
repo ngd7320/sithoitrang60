@@ -466,11 +466,11 @@
     const byBrand = Object.values(brandMap)
       .map((b) => {
         b.skuCount = b.skuSet.size;
-        b.totalRi = Math.round(b.totalRi * 100) / 100;
-        b.totalPieces = Math.round(b.totalPieces * 100) / 100;
+        b.totalRi = Math.max(0, Math.round(b.totalRi * 100) / 100);
+        b.totalPieces = Math.max(0, Math.round(b.totalPieces * 100) / 100);
         b.profit = b.revenue - b.cogs;
         b.margin = b.revenue > 0 ? (b.profit / b.revenue) * 100 : 0;
-        b.sharePct = netRevenue > 0 ? (b.revenue / netRevenue) * 100 : 0;
+        b.sharePct = netRevenue > 0 ? Math.max(0, (b.revenue / netRevenue) * 100) : 0;
         return b;
       })
       .sort((a, b) => b.revenue - a.revenue);
@@ -478,9 +478,9 @@
     const byRiGroup = Object.values(riGroupMap)
       .map((g) => {
         g.skuCount = g.skuSet.size;
-        g.totalRi = Math.round(g.totalRi * 100) / 100;
-        g.totalPieces = Math.round(g.totalPieces * 100) / 100;
-        g.sharePct = netRevenue > 0 ? (g.revenue / netRevenue) * 100 : 0;
+        g.totalRi = Math.max(0, Math.round(g.totalRi * 100) / 100);
+        g.totalPieces = Math.max(0, Math.round(g.totalPieces * 100) / 100);
+        g.sharePct = netRevenue > 0 ? Math.max(0, (g.revenue / netRevenue) * 100) : 0;
         g.avgUnitPrice = g.totalPieces > 0 ? Math.round(g.revenue / g.totalPieces) : 0;
         return g;
       })

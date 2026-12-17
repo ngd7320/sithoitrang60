@@ -208,8 +208,10 @@
         ? '<div style="text-align:center;color:#92400e;font-weight:700;border:1px dashed #92400e;padding:3px;margin-bottom:6px;">BẢN NHÁP (CHƯA CHỐT CÔNG NỢ)</div>'
         : '';
 
-    const wordsTarget = showDebt ? Number(invoice.newTotalDebt) || 0 : Number(invoice.grandTotal) || 0;
-    const delivererName = (settings && settings.delivererName) || 'Hoa';
+    const wordsTarget = showDebt ? Number(invoice.newTotalDebt) || 0 : Number(invoice.remainingInvoiceAmount || invoice.grandTotal) || 0;
+    const isOverpaid = showDebt && (Number(invoice.newTotalDebt) || 0) < 0;
+    const delivererName =
+      settings && settings.delivererName !== undefined ? String(settings.delivererName).trim() : 'Hoa';
     const shopName = (settings && settings.shopName) || 'YORI KIDS';
     const shopTagline = (settings && settings.shopTagline) || '';
     const shopLogo = (settings && settings.shopLogo) || '';
@@ -251,7 +253,7 @@
                    <div class="print-totals-row"><span>Còn lại:</span><span class="num font-bold">${U.formatVND(invoice.remainingInvoiceAmount)}</span></div>`
             }
           </div>
-          <div class="print-words"><strong>Bằng chữ:</strong> ${U.escapeHtml(U.docSoTienViet(wordsTarget))}</div>
+          <div class="print-words"><strong>Bằng chữ${isOverpaid ? ' (tiền dư của khách)' : ''}:</strong> ${U.escapeHtml(U.docSoTienViet(Math.abs(wordsTarget)))}</div>
         </div>
       `;
     }
@@ -349,8 +351,8 @@
                         <td class="text-right num">${Number(invoice.paidAmount) > 0 ? U.formatNum(invoice.paidAmount) : ''}</td>
                       </tr>
                       <tr class="sum-bold">
-                        <td class="text-right">Nợ còn:</td>
-                        <td class="text-right num">${U.formatNum(invoice.newTotalDebt)}</td>
+                        <td class="text-right">${Number(invoice.newTotalDebt) < 0 ? 'Khách trả dư:' : 'Nợ còn:'}</td>
+                        <td class="text-right num">${U.formatNum(Math.abs(Number(invoice.newTotalDebt) || 0))}</td>
                       </tr>`
                     : `<tr>
                         <td class="text-right">Thanh toán:</td>
@@ -367,7 +369,7 @@
         </div>
 
         <div class="inv-form-words">
-          <strong>Bằng chữ:</strong> <em>${U.escapeHtml(U.docSoTienViet(wordsTarget))}</em>
+          <strong>Bằng chữ${isOverpaid ? ' (tiền dư của khách)' : ''}:</strong> <em>${U.escapeHtml(U.docSoTienViet(Math.abs(wordsTarget)))}</em>
         </div>
 
         ${settings.invoiceNote ? `<div style="font-size:10.5px; color:#333; margin-bottom:2px;">${U.escapeHtml(settings.invoiceNote)}</div>` : ''}
@@ -526,7 +528,6 @@
           <div class="print-totals-row grand"><span>CÔNG NỢ CÒN LẠI PHẢI THU:</span><span class="num">${U.formatVND(closingBalance)}</span></div>
         </div>
         <div class="print-words"><strong>Bằng chữ:</strong> ${U.escapeHtml(U.docSoTienViet(closingBalance))}</div>
-        ${settings.shopBank ? `<div style="font-size:11.5px; margin-bottom:6px;"><strong>Tài khoản nhận thanh toán:</strong> ${U.escapeHtml(settings.shopBank)}</div>` : ''}
 
         <div class="print-signs">
           <div><strong>Xác nhận của khách hàng</strong><div style="font-size:11px;">(Ký, ghi rõ họ tên)</div><div class="print-sign-space"></div></div>
@@ -660,8 +661,7 @@
           </tbody>
         </table>
 
-        ${settings.shopBank ? `<div style="font-size:11.5px; margin-top:8px;"><strong>Tài khoản thanh toán:</strong> ${U.escapeHtml(settings.shopBank)}</div>` : ''}
-        <div style="font-size:11px; color:#444; margin-top:4px;">Báo giá áp dụng từ ngày ${U.formatDate(new Date().toISOString())}. Rất hân hạnh được đồng hành cùng Quý khách!</div>
+        <div style="font-size:11px; color:#444; margin-top:6px;">Báo giá áp dụng từ ngày ${U.formatDate(new Date().toISOString())}. Rất hân hạnh được đồng hành cùng Quý khách!</div>
       </div>
     `;
   }

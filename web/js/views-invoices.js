@@ -693,7 +693,11 @@
           inp.addEventListener('input', (e) => {
             const i = parseInt(e.target.dataset.retRi, 10);
             const raw = U.parseFloatSafe(e.target.value, 0);
-            returnLines[i].returnRi = Math.max(0, Math.min(returnLines[i].maxRi, raw));
+            const clamped = Math.max(0, Math.min(returnLines[i].maxRi, raw));
+            returnLines[i].returnRi = clamped;
+            if (raw > returnLines[i].maxRi || raw < 0) {
+              e.target.value = clamped;
+            }
             syncTotals();
           });
         });
@@ -706,6 +710,10 @@
           }
 
           const code = modalEl.querySelector('#ret-code').value.trim().toUpperCase() || retCode;
+          if ((db.salesReturns || []).some((r) => String(r.code || '').toUpperCase() === code)) {
+            App.toast(`Mã phiếu trả hàng "${code}" đã tồn tại! Vui lòng đổi mã khác.`, 'error');
+            return;
+          }
           const dateVal = modalEl.querySelector('#ret-date').value;
           const isoDate = dateVal ? new Date(dateVal).toISOString() : new Date().toISOString();
           const nowIso = new Date().toISOString();
@@ -714,11 +722,13 @@
           const note = modalEl.querySelector('#ret-note').value.trim();
 
           const retItems = picked.map((ln) => {
+            const prod = (db.products || []).find((p) => p.id === ln.productId);
             const totalPieces = Math.round(ln.returnRi * ln.piecesPerRi * 100) / 100;
             return {
               productId: ln.productId,
               productCode: ln.productCode,
               productName: ln.productName,
+              brand: (prod && (prod.brand || prod.category)) || U.detectBrand(ln.productName, ln.productCode),
               unit: ln.unit,
               variantNote: ln.variantNote || '',
               ri: ln.returnRi,
@@ -966,12 +976,20 @@
     if (!inv || inv.status === 'cancelled' || inv.status === 'draft') return;
 
     const hasPaid = (Number(inv.paidAmount) || 0) > 0;
+    const retSum = S.getInvoiceReturnSummary(db, inv.id);
+    const reverseAmount = Math.max(0, Math.round(Number(inv.grandTotal) || 0) - retSum.returnedAmountDebt);
+
     const bodyHtml = `
       <div class="mb-3">
         Bạn có chắc chắn muốn <strong>hủy hóa đơn ${U.escapeHtml(inv.code)}</strong> của khách hàng <strong>${U.escapeHtml(inv.customerName)}</strong>?
       </div>
       <div class="alert-banner alert-warn" style="display:block;">
-        <div>Khi hủy hóa đơn, phần mềm sẽ tự động ghi giảm công nợ phát sinh của hóa đơn (<strong>-${U.formatVND(inv.grandTotal)}</strong>) vào sổ công nợ.</div>
+        <div>Khi hủy hóa đơn, phần mềm sẽ tự động hoàn tác công nợ phát sinh còn lại của hóa đơn (<strong>-${U.formatVND(reverseAmount)}</strong>) vào sổ công nợ.</div>
+        ${
+          retSum.returnedAmountDebt > 0
+            ? `<div class="mt-1" style="font-size:12px;">Lưu ý: Hóa đơn này đã từng trả hàng trừ nợ <strong>${U.formatVND(retSum.returnedAmountDebt)}</strong>, phần mềm tự động khấu trừ để tránh trừ công nợ 2 lần!</div>`
+            : ''
+        }
       </div>
       ${
         hasPaid
@@ -1002,20 +1020,22 @@
           const nowIso = new Date().toISOString();
 
           if (inv.customerId) {
-            db.debtTransactions.push({
-              id: U.uid('dt'),
-              code: 'HUY-' + inv.code,
-              customerId: inv.customerId,
-              type: 'invoice_cancel',
-              amount: -Math.round(Number(inv.grandTotal) || 0),
-              date: nowIso,
-              paymentMethod: '',
-              refId: inv.id,
-              refCode: inv.code,
-              note: `Hủy hóa đơn ${inv.code}${reason ? ' (' + reason + ')' : ''}`,
-              createdAt: nowIso,
-              seq: S.nextDebtSeq(db),
-            });
+            if (reverseAmount > 0) {
+              db.debtTransactions.push({
+                id: U.uid('dt'),
+                code: 'HUY-' + inv.code,
+                customerId: inv.customerId,
+                type: 'invoice_cancel',
+                amount: -reverseAmount,
+                date: nowIso,
+                paymentMethod: '',
+                refId: inv.id,
+                refCode: inv.code,
+                note: `Hủy hóa đơn ${inv.code}${retSum.returnedAmountDebt > 0 ? ' (đã trừ phần trả hàng)' : ''}${reason ? ' (' + reason + ')' : ''}`,
+                createdAt: nowIso,
+                seq: S.nextDebtSeq(db),
+              });
+            }
 
             if (refundPaid && inv.paidAmount > 0) {
               db.debtTransactions.push({

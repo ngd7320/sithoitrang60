@@ -16,7 +16,7 @@
     const isServer = S.isServerMode();
     const serverInfo = S.getServerInfo();
     const backups = isServer ? await S.listServerBackups() : [];
-    const localVer = SiPro.Updater ? await SiPro.Updater.loadLocalVersion() : { version: '6.2.0', buildDate: '' };
+    const localVer = SiPro.Updater ? await SiPro.Updater.loadLocalVersion() : { version: '6.3.0', buildDate: '' };
     const effectiveManifestUrl = SiPro.Updater ? SiPro.Updater.getEffectiveManifestUrl() : st.updateManifestUrl || '';
 
     let currentLogoImg = st.shopLogo || '';

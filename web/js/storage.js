@@ -42,7 +42,7 @@
       receiptPrefix: 'PT',
       stockInPrefix: 'PN',
       returnPrefix: 'TH',
-      uiTheme: 'dark',
+      uiTheme: 'light',
       updateManifestUrl: '',
       autoCheckUpdates: true,
       riPrefixRules: {
@@ -639,7 +639,10 @@
     const base = createEmptyDb();
     if (!raw || typeof raw !== 'object') return base;
 
-    const mergedSettings = Object.assign(defaultSettings(), raw.settings || {});
+    const mergedSettings = Object.assign(defaultSettings(), raw.settings || {}, {
+      // Giữ đồng bộ không chèn QR & để trống nội dung chuyển khoản
+      showQrOnInvoice: false,
+    });
     mergedSettings.riPrefixRules = Object.assign(
       {},
       defaultSettings().riPrefixRules,
@@ -689,6 +692,18 @@
         })
       : [];
 
+    const invoices = Array.isArray(raw.invoices)
+      ? raw.invoices.map((inv) =>
+          Object.assign({}, inv, {
+            items: Array.isArray(inv.items) ? inv.items : [],
+          })
+        )
+      : [];
+
+    const debtTransactions = Array.isArray(raw.debtTransactions)
+      ? raw.debtTransactions.filter((t) => t && t.customerId)
+      : [];
+
     return {
       version: raw.version || 2,
       isDemoData: Boolean(raw.isDemoData),
@@ -696,8 +711,8 @@
       products,
       customers,
       customerDiscounts: Array.isArray(raw.customerDiscounts) ? raw.customerDiscounts : [],
-      invoices: Array.isArray(raw.invoices) ? raw.invoices : [],
-      debtTransactions: Array.isArray(raw.debtTransactions) ? raw.debtTransactions : [],
+      invoices,
+      debtTransactions,
       stockReceipts: Array.isArray(raw.stockReceipts) ? raw.stockReceipts : [],
       salesReturns: Array.isArray(raw.salesReturns) ? raw.salesReturns : [],
     };
@@ -878,6 +893,20 @@
     return { debt, totalBought: Math.max(0, totalBought), totalPaid: Math.max(0, totalPaid), invoiceCount, lastOrderAt };
   }
 
+  function getInvoiceReturnSummary(db, invoiceId) {
+    let returnedAmountDebt = 0;
+    let returnedAmountCash = 0;
+    let returnedTotal = 0;
+    for (const ret of db.salesReturns || []) {
+      if (ret.invoiceId !== invoiceId) continue;
+      const amt = Math.max(0, Math.round(Number(ret.totalAmount) || 0));
+      returnedTotal += amt;
+      if (ret.refundMode === 'cash') returnedAmountCash += amt;
+      else returnedAmountDebt += amt;
+    }
+    return { returnedAmountDebt, returnedAmountCash, returnedTotal };
+  }
+
   function getTotalReceivable(db) {
     let totalDebt = 0;
     let debtorCount = 0;
@@ -910,6 +939,7 @@
     getCustomerDebt,
     getCustomerLedger,
     getCustomerStats,
+    getInvoiceReturnSummary,
     getTotalReceivable,
   };
 })(window);

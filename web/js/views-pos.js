@@ -407,15 +407,14 @@
                     : `<table class="table table-compact">
                         <thead>
                           <tr>
-                            <th style="width:28px;" class="text-center">#</th>
+                            <th style="width:26px;" class="text-center">#</th>
                             <th>Mã hàng &amp; Tên quần áo</th>
-                            <th style="width:68px;" class="text-center">Số ri</th>
-                            <th style="width:66px;" class="text-center">Cái/ri</th>
-                            <th style="width:94px;" class="text-right">Giá Shop</th>
-                            <th style="width:185px;">Mức CK / Nhóm giá</th>
-                            <th style="width:104px;" class="text-right">Đơn giá</th>
-                            <th style="width:116px;" class="text-right">Thành tiền</th>
-                            <th style="width:30px;"></th>
+                            <th style="width:74px;" class="text-center">Số ri</th>
+                            <th style="width:62px;" class="text-center">Cái/ri</th>
+                            <th style="width:186px;">Giá nền &amp; Chiết khấu</th>
+                            <th style="width:98px;" class="text-right">Đơn giá</th>
+                            <th style="width:104px;" class="text-right">Thành tiền</th>
+                            <th style="width:28px;"></th>
                           </tr>
                         </thead>
                         <tbody>
@@ -423,6 +422,16 @@
                             .map((it, idx) => {
                               const prod = db.products.find((p) => p.id === it.productId);
                               const imgObj = prod || { image: it.image, name: it.productName };
+                              const isStdBase = it.baseType === 'standard';
+                              const baseRefHtml = isStdBase
+                                ? `<div style="font-size:11px; margin-bottom:3px; display:flex; justify-content:space-between; gap:6px;">
+                                    <span class="text-secondary">Chuẩn: <strong>${U.formatNum(it.unitPrice)}đ</strong></span>
+                                    ${it.shopPrice > 0 ? `<span class="text-muted">Shop: ${U.formatNum(it.shopPrice)}đ</span>` : ''}
+                                  </div>`
+                                : `<div style="font-size:11px; margin-bottom:3px;">
+                                    <span class="text-secondary">Giá shop: <strong>${it.shopPrice > 0 ? U.formatNum(it.shopPrice) + 'đ' : '—'}</strong></span>
+                                  </div>`;
+
                               const sourceBadge =
                                 it.discountSource === 'customer_product' || it.discountSource === 'customer_level'
                                   ? `<span class="badge badge-teal">${U.escapeHtml(it.discountLabel)}</span>`
@@ -446,7 +455,7 @@
 
                               const levelSelectHtml =
                                 customerLevels.length > 0
-                                  ? `<select class="select select-sm mb-1" style="width:100%; font-size:11.5px; padding:3px 6px; background:var(--primary-soft); border-color:rgba(236,72,153,0.38);" data-item-level="${idx}">
+                                  ? `<select class="select select-sm mb-1" style="width:100%; font-size:11.5px; padding:3px 6px; background:var(--primary-soft); border-color:rgba(219,39,119,0.28);" data-item-level="${idx}">
                                       <option value="">— Chọn nhanh mức CK —</option>
                                       ${customerLevels
                                         .map(
@@ -462,7 +471,7 @@
                                   <td>
                                     <div class="flex items-center gap-2">
                                       ${U.productThumbHtml(imgObj, 'prod-thumb-sm')}
-                                      <div class="flex-1" style="min-width:140px;">
+                                      <div class="flex-1" style="min-width:130px;">
                                         <div class="font-mono font-bold text-primary" style="font-size:12px;">
                                           ${U.escapeHtml(it.productCode)}
                                           ${it.brand ? `<span class="fashion-tag color" style="margin-left:4px;">${U.escapeHtml(it.brand)}</span>` : ''}
@@ -480,32 +489,30 @@
                                     </div>
                                   </td>
                                   <td>
-                                    <input type="number" step="any" min="0.1" class="input input-sm num text-center font-bold" style="width:100%;" data-item-ri="${idx}" value="${it.ri}" />
+                                    <input type="number" step="any" min="0.1" class="input input-sm num text-center font-bold" style="width:100%; padding:5px 4px;" data-item-ri="${idx}" value="${it.ri}" title="Nhập Số ri rồi bấm Enter để thêm mẫu tiếp theo" />
                                     <div class="text-muted text-center num" style="font-size:10.5px; margin-top:2px;" data-item-pieces="${idx}">= ${U.formatQty(it.totalPieces)} cái</div>
                                   </td>
                                   <td>
-                                    <input type="number" step="1" min="1" class="input input-sm num text-center" style="width:100%;" data-item-ppr="${idx}" value="${it.piecesPerRi}" title="Số cái trên 1 ri (tự điền theo đầu mã 1=8, 2=6, 3=5, 4=4, 5=7, 6=10, 7=3)" />
-                                  </td>
-                                  <td class="text-right num text-secondary" style="font-size:12.5px;">
-                                    ${it.shopPrice > 0 ? U.formatNum(it.shopPrice) + 'đ' : '—'}
+                                    <input type="number" step="1" min="1" class="input input-sm num text-center" style="width:100%; padding:5px 4px;" data-item-ppr="${idx}" value="${it.piecesPerRi}" title="Số cái trên 1 ri (tự điền theo đầu mã 1=8, 2=6, 3=5, 4=4, 5=7, 6=10, 7=3)" />
                                   </td>
                                   <td>
+                                    <div data-item-baseref="${idx}">${baseRefHtml}</div>
                                     ${levelSelectHtml}
                                     <div class="flex gap-1">
-                                      <select class="select select-sm" style="width:68px; padding:3px 4px; font-size:11.5px;" data-item-dtype="${idx}">
+                                      <select class="select select-sm" style="width:66px; padding:3px 4px; font-size:11.5px;" data-item-dtype="${idx}">
                                         <option value="amount" ${it.discountType === 'amount' ? 'selected' : ''}>-VNĐ</option>
                                         <option value="markup" ${it.discountType === 'markup' ? 'selected' : ''}>+VNĐ</option>
                                         <option value="percent" ${it.discountType === 'percent' ? 'selected' : ''}>%</option>
                                         <option value="fixed_price" ${it.discountType === 'fixed_price' ? 'selected' : ''}>Giá</option>
                                       </select>
-                                      <input type="text" class="input input-sm num text-right flex-1" style="min-width:60px; font-size:12px;" data-item-dval="${idx}" value="${it.discountType === 'percent' ? it.discountValue : U.formatNum(it.discountValue)}" />
+                                      <input type="text" class="input input-sm num text-right flex-1" style="min-width:58px; font-size:12px; padding:3px 6px;" data-item-dval="${idx}" value="${it.discountType === 'percent' ? it.discountValue : U.formatNum(it.discountValue)}" />
                                     </div>
                                     <div style="margin-top:3px;" data-item-badge="${idx}">${sourceBadge}</div>
                                     <div data-item-hint="${idx}">${nextHint}</div>
                                     <div data-item-saverule="${idx}">${saveRuleBtn}</div>
                                   </td>
                                   <td>
-                                    <input type="text" class="input input-sm num text-right font-bold" style="width:100%;" data-item-final-inp="${idx}" value="${U.formatNum(it.finalUnitPrice)}" title="Đơn giá thực bán / cái (có thể sửa trực tiếp)" />
+                                    <input type="text" class="input input-sm num text-right font-bold" style="width:100%; padding:5px 6px;" data-item-final-inp="${idx}" value="${U.formatNum(it.finalUnitPrice)}" title="Đơn giá thực bán / cái (có thể sửa trực tiếp)" />
                                   </td>
                                   <td class="text-right num font-bold text-primary" data-item-line="${idx}">${U.formatVND(it.lineTotal)}</td>
                                   <td class="text-center">
@@ -617,11 +624,11 @@
               </div>
 
               <div class="summary-row mt-2" style="border-top:1px dashed var(--border-strong); padding-top:8px;">
-                <span class="font-bold">NỢ CÒN LẠI:</span>
-                <span class="num font-bold ${totals.newTotalDebt > 0 ? 'text-danger' : 'text-success'}" id="pos-sum-newdebt" style="font-size:16px;">${U.formatVND(totals.newTotalDebt)}</span>
+                <span class="font-bold" id="pos-sum-newdebt-label">${totals.newTotalDebt < 0 ? 'KHÁCH TRẢ DƯ (GỬI TRƯỚC):' : 'NỢ CÒN LẠI:'}</span>
+                <span class="num font-bold ${totals.newTotalDebt > 0 ? 'text-danger' : 'text-success'}" id="pos-sum-newdebt" style="font-size:16px;">${U.formatVND(Math.abs(totals.newTotalDebt))}</span>
               </div>
               <div class="text-muted mt-1" style="font-size:11.5px; font-style:italic;" id="pos-sum-words">
-                Bằng chữ: ${U.escapeHtml(U.docSoTienViet(totals.newTotalDebt))}
+                Bằng chữ${totals.newTotalDebt < 0 ? ' (tiền dư)' : ''}: ${U.escapeHtml(U.docSoTienViet(Math.abs(totals.newTotalDebt)))}
               </div>
 
               <div class="text-danger mt-1 ${overLimit ? '' : 'hidden'}" id="pos-overlimit-warn" style="font-size:12px; font-weight:600;">
@@ -849,11 +856,15 @@
       );
       setTxt('#pos-sum-grand', U.formatVND(t.grandTotal));
       setTxt('#pos-sum-totaldue', U.formatVND(t.previousDebt + t.grandTotal));
-      setTxt('#pos-sum-words', 'Bằng chữ: ' + U.docSoTienViet(t.newTotalDebt));
+      setTxt('#pos-sum-words', `Bằng chữ${t.newTotalDebt < 0 ? ' (tiền dư)' : ''}: ` + U.docSoTienViet(Math.abs(t.newTotalDebt)));
 
+      const elNewDebtLbl = container.querySelector('#pos-sum-newdebt-label');
+      if (elNewDebtLbl) {
+        elNewDebtLbl.textContent = t.newTotalDebt < 0 ? 'KHÁCH TRẢ DƯ (GỬI TRƯỚC):' : 'NỢ CÒN LẠI:';
+      }
       const elNewDebt = container.querySelector('#pos-sum-newdebt');
       if (elNewDebt) {
-        elNewDebt.textContent = U.formatVND(t.newTotalDebt);
+        elNewDebt.textContent = U.formatVND(Math.abs(t.newTotalDebt));
         elNewDebt.classList.toggle('text-danger', t.newTotalDebt > 0);
         elNewDebt.classList.toggle('text-success', t.newTotalDebt <= 0);
       }
@@ -997,6 +1008,13 @@
         recalcLineItem(item, db, draft.customerId, !item.manualOverride);
         syncRowDom(i, !item.manualOverride, true);
       });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        }
+      });
     });
 
     container.querySelectorAll('[data-item-ppr]').forEach((inp) => {
@@ -1039,6 +1057,13 @@
         recalcLineItem(item, db, draft.customerId, false);
         syncRowDom(i, false, true);
       });
+      inp.addEventListener('blur', (e) => {
+        const i = parseInt(e.target.dataset.itemDval, 10);
+        const item = draft.items[i];
+        if (item && item.discountType !== 'percent') {
+          e.target.value = U.formatNum(item.discountValue);
+        }
+      });
     });
 
     // Sửa trực tiếp Đơn giá thực bán/cái ngay trên dòng
@@ -1053,6 +1078,11 @@
         item.manualOverride = true;
         recalcLineItem(item, db, draft.customerId, false);
         syncRowDom(i, true, false);
+      });
+      inp.addEventListener('blur', (e) => {
+        const i = parseInt(e.target.dataset.itemFinalInp, 10);
+        const item = draft.items[i];
+        if (item) e.target.value = U.formatNum(item.finalUnitPrice);
       });
     });
 
@@ -1107,6 +1137,9 @@
       draft.paidAmount = Math.max(0, U.parseMoney(e.target.value));
       draft.paidTouched = true;
       syncSummaryOnly();
+    });
+    container.querySelector('#pos-paid').addEventListener('blur', (e) => {
+      e.target.value = U.formatNum(draft.paidAmount);
     });
     container.querySelector('#pos-pay-exact').addEventListener('click', () => {
       const t = computeTotals();
@@ -1356,6 +1389,9 @@
     draft.customerId = db.customers.some((c) => c.id === inv.customerId) ? inv.customerId : draft.customerId;
     draft.note = inv.note || '';
     draft.extraDiscountPerPiece = Number(inv.extraDiscountPerPiece) || 0;
+    draft.extraDiscountType = inv.extraDiscountType || 'amount';
+    draft.extraDiscountValue = Number(inv.extraDiscountValue) || 0;
+    draft.shippingFee = Number(inv.shippingFee) || 0;
     draft.items = (inv.items || []).map((it) => {
       const prod = db.products.find((p) => p.id === it.productId || String(p.code).toUpperCase() === String(it.productCode || '').toUpperCase());
       const ri = Number(it.ri !== undefined ? it.ri : it.qty) || 1;
@@ -1374,6 +1410,7 @@
         totalPieces: Math.round(ri * ppr * 100) / 100,
         shopPrice: prod ? Math.round(Number(prod.wholesalePrice) || 0) : Math.round(Number(it.shopPrice || it.unitPrice) || 0),
         unitPrice: prod ? Math.round(Number(prod.wholesalePrice) || 0) : Math.round(Number(it.unitPrice) || 0),
+        levelId: it.levelId || null,
         discountType: it.discountType || 'amount',
         discountValue: Number(it.discountValue) || 0,
         discountSource: it.discountSource || 'none',

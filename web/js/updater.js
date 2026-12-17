@@ -10,7 +10,7 @@
   const SiPro = (global.SiPro = global.SiPro || {});
 
   let localVersionInfo = {
-    version: '6.1.0',
+    version: '6.3.0',
     buildDate: '',
     channel: 'stable',
     canAutoUpdate: false,

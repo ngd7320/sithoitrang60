@@ -9,11 +9,13 @@
   const FASHION_UNITS = ['Cái', 'Bộ', 'Ri (Dây)', 'Chục (10 cái)', 'Lố (12 cái)', 'Kiện'];
 
   const uiState = {
-    viewMode: 'table', // 'table' cho kho hàng ngàn mẫu sửa nhanh, 1 bấm đổi sang 'grid' Lookbook ảnh
+    viewMode: 'table', // 'table' cho kho hàng ngàn mẫu sửa nhanh, 1 bấm đổi sang 'grid' xem thẻ ảnh
     search: '',
     brand: 'all',
     riPrefix: 'all',
     page: 1,
+    showAutoFill: false,
+    showQuickAdd: false,
   };
 
   function getProductBrand(p) {
@@ -110,8 +112,39 @@
       .join(' · ');
 
     container.innerHTML = `
-      <!-- Thanh cài đặt Tự điền Giá chuẩn <-> Giá shop & Quy ước đầu mã Cái/ri -->
-      <div class="autofill-bar">
+      <!-- Thanh tìm kiếm, bộ lọc & nút thao tác gọn gàng -->
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <input type="text" class="input input-sm input-search" id="prod-search" placeholder="Tìm mã hàng (1BTWB...), tên, hãng SUMI/YORI..." value="${U.escapeHtml(uiState.search)}" />
+          <select class="select select-sm" id="prod-brand-filter">
+            <option value="all">Tất cả hãng (${allProducts.length.toLocaleString('vi-VN')} mẫu)</option>
+            ${brands.map((b) => `<option value="${U.escapeHtml(b)}" ${uiState.brand === b ? 'selected' : ''}>Hãng ${U.escapeHtml(b)}</option>`).join('')}
+          </select>
+          <select class="select select-sm" id="prod-ri-filter">
+            <option value="all" ${uiState.riPrefix === 'all' ? 'selected' : ''}>Mọi đầu mã ri</option>
+            ${Object.keys(riRules)
+              .sort()
+              .map((k) => `<option value="${k}" ${uiState.riPrefix === k ? 'selected' : ''}>Đầu ${k} (${riRules[k]} cái/ri)</option>`)
+              .join('')}
+          </select>
+        </div>
+        <div class="toolbar-group">
+          <div class="tabs">
+            <button class="tab-btn ${uiState.viewMode === 'table' ? 'active' : ''}" data-viewmode="table">Bảng giá</button>
+            <button class="tab-btn ${uiState.viewMode === 'grid' ? 'active' : ''}" data-viewmode="grid">Thẻ ảnh</button>
+          </div>
+          <button type="button" class="btn ${uiState.showQuickAdd ? 'btn-soft-primary' : 'btn-outline'} btn-sm" id="btn-toggle-quickadd" title="Mở khung gõ nhanh nhiều mẫu liên tiếp ngay trên bảng">⚡ Nhập nhanh</button>
+          <button type="button" class="btn ${uiState.showAutoFill ? 'btn-soft-primary' : 'btn-outline'} btn-sm" id="btn-toggle-autofill" title="Cài đặt tự điền Giá shop ↔ Giá chuẩn khi thêm mẫu">⚙ Tự điền giá</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-prod-batch-size" title="Tạo cùng lúc bộ size Đầu 1, 2, 3, 5...">Bộ Size</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-prod-xlsm-import" title="Đọc trực tiếp file hoadon24.xlsm, YORI24.xlsm, luudo.xlsm...">📥 Nhập Excel</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-prod-csv-import">Nhập CSV</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-prod-csv-export">Xuất CSV</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-prod-add">+ Thêm mẫu mới</button>
+        </div>
+      </div>
+
+      <!-- Thanh cài đặt Tự điền Giá chuẩn <-> Giá shop (ẩn gọn mặc định, mở khi bấm ⚙ Tự điền giá) -->
+      <div class="autofill-bar ${uiState.showAutoFill ? '' : 'hidden'}" id="prod-autofill-panel">
         <div class="flex items-center gap-2" style="flex-wrap:wrap;">
           <label class="flex items-center gap-2 font-bold" style="cursor:pointer;">
             <input type="checkbox" id="af-enabled" ${cfg.enabled !== false ? 'checked' : ''} />
@@ -135,12 +168,12 @@
         </div>
       </div>
 
-      <!-- Khung thêm nhanh mẫu quần áo mới ngay tại danh sách -->
-      <div class="quick-add-dock">
+      <!-- Khung thêm nhanh mẫu quần áo mới (ẩn gọn mặc định, mở khi bấm ⚡ Nhập nhanh) -->
+      <div class="quick-add-dock ${uiState.showQuickAdd ? '' : 'hidden'}" id="prod-quickadd-panel">
         <div class="flex items-center justify-between gap-2 mb-2" style="flex-wrap:wrap;">
           <div class="font-bold" style="font-size:13.5px;">
             ⚡ Nhập nhanh mẫu quần áo mới
-            <span class="text-muted font-semibold" style="font-size:12px;">(Gõ Mã đầu 1..7 tự điền Cái/ri &amp; nhận Hãng • Gõ Giá chuẩn ↔ tự điền Giá shop)</span>
+            <span class="text-muted font-semibold" style="font-size:12px;">(Đầu 1..7 tự điền Cái/ri • Giá chuẩn ↔ Giá shop tự điền)</span>
           </div>
           <span class="badge badge-teal" id="qa-rule-pill"></span>
         </div>
@@ -191,38 +224,7 @@
         </form>
         <div class="mt-2 flex items-center justify-between gap-2" style="font-size:12px; flex-wrap:wrap;">
           <div id="qa-margin-live" class="text-muted">Nhập Mã hàng đầu <strong>1..7</strong> để tự điền số cái/ri. Gõ <strong>Giá chuẩn</strong> hoặc <strong>Giá shop</strong> để tự điền giá còn lại.</div>
-          <div class="flex gap-2" style="flex-wrap:wrap;">
-            <button type="button" class="btn btn-soft-primary btn-xs" id="btn-prod-batch-size">⚡ Tạo nhanh bộ Size (1-Nhí / 2-Đại / 3-Mẹ / 5-Ri7)</button>
-            <button type="button" class="btn btn-ghost btn-xs" id="btn-prod-add-full">Mở form đầy đủ (màu, chất liệu, Ctrl+V ảnh...)</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Thanh tìm kiếm & chế độ hiển thị -->
-      <div class="toolbar">
-        <div class="toolbar-group">
-          <input type="text" class="input input-sm input-search" id="prod-search" placeholder="Tìm mã hàng (1BTWB...), tên, hãng SUMI/YORI..." value="${U.escapeHtml(uiState.search)}" />
-          <select class="select select-sm" id="prod-brand-filter">
-            <option value="all">Tất cả hãng (${allProducts.length.toLocaleString('vi-VN')} mẫu)</option>
-            ${brands.map((b) => `<option value="${U.escapeHtml(b)}" ${uiState.brand === b ? 'selected' : ''}>Hãng ${U.escapeHtml(b)}</option>`).join('')}
-          </select>
-          <select class="select select-sm" id="prod-ri-filter">
-            <option value="all" ${uiState.riPrefix === 'all' ? 'selected' : ''}>Mọi đầu mã ri</option>
-            ${Object.keys(riRules)
-              .sort()
-              .map((k) => `<option value="${k}" ${uiState.riPrefix === k ? 'selected' : ''}>Đầu ${k} (${riRules[k]} cái/ri)</option>`)
-              .join('')}
-          </select>
-        </div>
-        <div class="toolbar-group">
-          <div class="tabs">
-            <button class="tab-btn ${uiState.viewMode === 'table' ? 'active' : ''}" data-viewmode="table">Bảng sửa giá nhanh</button>
-            <button class="tab-btn ${uiState.viewMode === 'grid' ? 'active' : ''}" data-viewmode="grid">Xem dạng thẻ ảnh</button>
-          </div>
-          <button class="btn btn-soft-primary btn-sm" id="btn-prod-xlsm-import" title="Đọc trực tiếp file hoadon24.xlsm, YORI24.xlsm, luudo.xlsm...">📥 Nhập Excel (.xlsm)</button>
-          <button class="btn btn-outline btn-sm" id="btn-prod-csv-import">Nhập CSV</button>
-          <button class="btn btn-outline btn-sm" id="btn-prod-csv-export">Xuất CSV</button>
-          <button class="btn btn-primary btn-sm" id="btn-prod-add">+ Form đầy đủ</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="btn-prod-add-full">Mở form đầy đủ (màu, chất liệu, Ctrl+V ảnh...)</button>
         </div>
       </div>
 
@@ -461,7 +463,12 @@
       qaCostTag.textContent = '';
       const rule = U.getPricingRule(db.settings, qaBrand.value);
       const cp = Math.max(0, U.parseMoney(qaCost.value));
-      if (rule.enabled && cp > 0) {
+      if (cp <= 0) {
+        if (qaShopTag.textContent === '⚡') {
+          qaShop.value = '';
+          qaShopTag.textContent = '';
+        }
+      } else if (rule.enabled) {
         qaShop.value = U.formatNum(U.calcShopPriceFromCost(cp, rule));
         qaShopTag.textContent = '⚡';
       }
@@ -473,7 +480,12 @@
       qaShopTag.textContent = '';
       const rule = U.getPricingRule(db.settings, qaBrand.value);
       const sp = Math.max(0, U.parseMoney(qaShop.value));
-      if (rule.enabled && sp > 0) {
+      if (sp <= 0) {
+        if (qaCostTag.textContent === '⚡') {
+          qaCost.value = '';
+          qaCostTag.textContent = '';
+        }
+      } else if (rule.enabled) {
         qaCost.value = U.formatNum(U.calcCostPriceFromShop(sp, rule));
         qaCostTag.textContent = '⚡';
       }
@@ -739,6 +751,26 @@
         renderProducts(container);
       });
     });
+
+    const qaBtn = container.querySelector('#btn-toggle-quickadd');
+    const qaPanel = container.querySelector('#prod-quickadd-panel');
+    if (qaBtn && qaPanel) {
+      qaBtn.addEventListener('click', () => {
+        uiState.showQuickAdd = !uiState.showQuickAdd;
+        qaPanel.classList.toggle('hidden', !uiState.showQuickAdd);
+        qaBtn.className = `btn ${uiState.showQuickAdd ? 'btn-soft-primary' : 'btn-outline'} btn-sm`;
+        if (uiState.showQuickAdd) qaCode.focus();
+      });
+    }
+    const afBtn = container.querySelector('#btn-toggle-autofill');
+    const afPanel = container.querySelector('#prod-autofill-panel');
+    if (afBtn && afPanel) {
+      afBtn.addEventListener('click', () => {
+        uiState.showAutoFill = !uiState.showAutoFill;
+        afPanel.classList.toggle('hidden', !uiState.showAutoFill);
+        afBtn.className = `btn ${uiState.showAutoFill ? 'btn-soft-primary' : 'btn-outline'} btn-sm`;
+      });
+    }
 
     container.querySelector('#btn-prod-add').addEventListener('click', () => openProductModal(null));
     container.querySelector('#btn-prod-add-full').addEventListener('click', () => openProductModal(null));

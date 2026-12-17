@@ -1,14 +1,14 @@
 {
   "appName": "Sỉ Thời Trang 6.0",
-  "version": "6.2.0",
+  "version": "6.3.0",
   "buildDate": "2026-12-17",
   "channel": "stable",
   "defaultManifestUrl": "https://github.com/ngd7320/sithoitrang60/releases/latest/download/latest.json",
   "notes": [
-    "Mẫu hóa đơn bán hàng mới chuẩn đúng bố cục YORI KIDS (9 cột: STT | Mã hàng | Tên quần áo | Số ri | Cái/ri | Đơn giá | Thành tiền | Giá shop | Ghi chú, tối thiểu 10 dòng, chữ ký Bên nhận/Bên giao)",
-    "Bỏ hoàn toàn mã QR chuyển khoản trên hóa đơn & để trống nội dung chuyển khoản theo yêu cầu",
-    "Thêm trang Hướng dẫn sử dụng trực quan (lộ trình 4 bước tự kiểm tra, hướng dẫn 6 nghiệp vụ hằng ngày, phím tắt & hỏi đáp nhanh) cùng bố cục menu dễ hiểu cho người mới",
-    "Sửa triệt để lỗi gõ dấu tiếng Việt (UniKey/EVKey) trên mọi ô tìm kiếm, thêm lọc nhanh khách hàng khi lập đơn, thêm xác nhận trước khi xóa trắng hóa đơn",
-    "Sửa lỗi giữ nguyên Mức chiết khấu khi mở lại bản nháp, tự làm mới mã phiếu/ngày lập, thêm nút Thu tiền nhanh ở danh sách hóa đơn và cảnh báo mẫu chưa nhập Giá chuẩn trong báo cáo lãi"
+    "Thiết kế lại giao diện Sáng Dịu làm mặc định, tinh giản thanh công cụ & bảng lập hóa đơn 7 cột không còn bị cuộn ngang trên màn hình laptop",
+    "Thu gọn mặc định các khung nhập nhanh / tự điền giá / bảng quy tắc Hãng để giao diện hài hòa, thoáng rộng và dễ làm quen hơn",
+    "Sửa lỗi kế toán trừ kép công nợ khi hủy hóa đơn đã có phiếu trả hàng, đồng bộ doanh thu ròng & lãi giữa Tổng quan và Báo cáo",
+    "Sửa hiển thị rõ Giá chuẩn làm nền trên POS, trạng thái Khách trả dư (số dư âm), cho phép xóa trống tên người giao hàng, và tinh chỉnh vừa khít 1 mặt giấy A5 Ngang",
+    "Sửa chuẩn hóa giá trị khi chuyển loại mức chiết khấu, thêm kiểm tra trùng mã phiếu trả hàng & kẹp số ri trả không vượt quá số đã mua"
   ]
 }

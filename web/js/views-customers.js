@@ -280,27 +280,32 @@
           <input type="text" class="input num" name="creditLimit" value="${editing && editing.creditLimit ? U.formatNum(editing.creditLimit) : '0'}" placeholder="0 = Không giới hạn" />
         </div>
 
-        <!-- Điều chỉnh giá riêng theo Hãng (kiểu hoadon24 / luudo) -->
+        <!-- Điều chỉnh giá riêng theo Hãng (thu gọn khi khách dùng Giá Shop bình thường) -->
         <div class="form-field form-full">
           <div class="flex items-center justify-between mb-1" style="flex-wrap:wrap; gap:6px;">
-            <label class="form-label" style="margin:0;">Điều chỉnh +/- VNĐ theo Hãng (để trống nếu không dùng)</label>
-            <div class="flex gap-1" style="flex-wrap:wrap;">
+            <label class="form-label" style="margin:0;">Điều chỉnh giá theo từng Hãng (SUMI, WINBO, YORI...)</label>
+            <button type="button" class="btn btn-outline btn-xs" id="btn-cm-toggle-brands">
+              ${initBase === 'standard' || Object.keys(initBrandAdj).length > 0 ? '▾ Thu gọn bảng Hãng' : '▸ Tùy chỉnh cộng/trừ theo từng Hãng'}
+            </button>
+          </div>
+          <div id="cm-brand-panel" class="${initBase === 'standard' || Object.keys(initBrandAdj).length > 0 ? '' : 'hidden'}">
+            <div class="flex gap-1 mb-2" style="flex-wrap:wrap;">
               ${BRAND_PRESETS.map((pr) => `<button type="button" class="btn btn-outline btn-xs" data-cm-preset="${pr.key}">${U.escapeHtml(pr.label)}</button>`).join('')}
             </div>
+            <div class="summary-box" style="margin-top:0; padding:10px; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px;" id="cm-brand-grid">
+              ${BRAND_RULE_KEYS.map((bk) => {
+                const rawV = initBrandAdj[bk];
+                const disp = rawV !== undefined && rawV !== null && rawV !== '' ? String(rawV) : '';
+                return `
+                  <div class="form-field" style="gap:3px;">
+                    <label class="form-label" style="font-size:11.5px;">${bk}</label>
+                    <input type="text" class="input input-sm num text-right" data-cm-brand="${bk}" value="${U.escapeHtml(disp)}" placeholder="VD: +2000, -1000" />
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <span class="form-hint">Nhập số dương để cộng thêm (VD: <code>2000</code>), số âm để giảm thêm (VD: <code>-1000</code>), nhập <code>0</code> để giữ đúng giá nền, để trống để bỏ qua.</span>
           </div>
-          <div class="summary-box" style="margin-top:0; padding:10px; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px;" id="cm-brand-grid">
-            ${BRAND_RULE_KEYS.map((bk) => {
-              const rawV = initBrandAdj[bk];
-              const disp = rawV !== undefined && rawV !== null && rawV !== '' ? String(rawV) : '';
-              return `
-                <div class="form-field" style="gap:3px;">
-                  <label class="form-label" style="font-size:11.5px;">${bk}</label>
-                  <input type="text" class="input input-sm num text-right" data-cm-brand="${bk}" value="${U.escapeHtml(disp)}" placeholder="VD: +2000, -1000" />
-                </div>
-              `;
-            }).join('')}
-          </div>
-          <span class="form-hint">Nhập số dương để cộng thêm (VD: <code>2000</code>), số âm để giảm thêm (VD: <code>-1000</code>), nhập <code>0</code> để giữ đúng giá nền, để trống để bỏ qua.</span>
         </div>
 
         <!-- Quản lý nhiều mức chiết khấu của khách hàng này -->
@@ -339,6 +344,22 @@
       onOpen: (modalEl) => {
         const levelsHost = modalEl.querySelector('#cm-levels-host');
         const baseSel = modalEl.querySelector('#cm-pricing-base');
+        const brandPanel = modalEl.querySelector('#cm-brand-panel');
+        const toggleBrandBtn = modalEl.querySelector('#btn-cm-toggle-brands');
+
+        if (toggleBrandBtn && brandPanel) {
+          toggleBrandBtn.addEventListener('click', () => {
+            const willOpen = brandPanel.classList.contains('hidden');
+            brandPanel.classList.toggle('hidden', !willOpen);
+            toggleBrandBtn.textContent = willOpen ? '▾ Thu gọn bảng Hãng' : '▸ Tùy chỉnh cộng/trừ theo từng Hãng';
+          });
+        }
+        baseSel.addEventListener('change', () => {
+          if (baseSel.value === 'standard' && brandPanel && brandPanel.classList.contains('hidden')) {
+            brandPanel.classList.remove('hidden');
+            if (toggleBrandBtn) toggleBrandBtn.textContent = '▾ Thu gọn bảng Hãng';
+          }
+        });
 
         // Preset buttons cho quy tắc theo Hãng
         modalEl.querySelectorAll('[data-cm-preset]').forEach((btn) => {
@@ -382,7 +403,19 @@
           });
           levelsHost.querySelectorAll('[data-lvl-type]').forEach((sel) => {
             sel.addEventListener('change', (e) => {
-              draftLevels[parseInt(e.target.dataset.lvlType, 10)].discountType = e.target.value;
+              const idx = parseInt(e.target.dataset.lvlType, 10);
+              const lv = draftLevels[idx];
+              const nextType = e.target.value;
+              lv.discountType = nextType;
+              if (nextType === 'percent' && lv.value > 100) {
+                lv.value = 10;
+              } else if (nextType !== 'percent' && lv.value > 0 && lv.value <= 100) {
+                lv.value = lv.value * 1000;
+              }
+              const valInp = levelsHost.querySelector(`[data-lvl-val="${idx}"]`);
+              if (valInp) {
+                valInp.value = nextType === 'percent' ? lv.value : nextType === 'markup' ? String(lv.value) : U.formatNum(lv.value);
+              }
             });
           });
           levelsHost.querySelectorAll('[data-lvl-val]').forEach((inp) => {
@@ -687,22 +720,27 @@
           <div class="flex items-center justify-between mb-2" style="flex-wrap:wrap; gap:6px;">
             <span class="form-label" style="margin:0;">Điều chỉnh riêng theo Hãng (+ cộng / − giảm VNĐ mỗi cái):</span>
             <div class="flex gap-1" style="flex-wrap:wrap;">
-              ${BRAND_PRESETS.map((pr) => `<button type="button" class="btn btn-outline btn-xs" data-dr-preset="${pr.key}">${U.escapeHtml(pr.label)}</button>`).join('')}
-              <button type="button" class="btn btn-ghost btn-xs text-danger" id="btn-dr-clear-brands">Xóa hết quy tắc Hãng</button>
+              <button type="button" class="btn btn-outline btn-xs" id="btn-dr-toggle-brands">${customer.pricingBase === 'standard' || Object.keys(brandAdj).length > 0 ? '▾ Thu gọn bảng Hãng' : '▸ Mở bảng chỉnh theo từng Hãng'}</button>
             </div>
           </div>
 
-          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(126px, 1fr)); gap:8px;">
-            ${BRAND_RULE_KEYS.map((bk) => {
-              const rawV = brandAdj[bk];
-              const disp = rawV !== undefined && rawV !== null && rawV !== '' ? String(rawV) : '';
-              return `
-                <div class="summary-box" style="margin-top:0; padding:8px 10px;">
-                  <label class="form-label" style="font-size:11.5px; display:block; margin-bottom:4px;">Hãng ${bk}</label>
-                  <input type="text" class="input input-sm num text-right font-bold" data-dr-brand="${bk}" value="${U.escapeHtml(disp)}" placeholder="Trống" />
-                </div>
-              `;
-            }).join('')}
+          <div id="dr-brand-panel" class="${customer.pricingBase === 'standard' || Object.keys(brandAdj).length > 0 ? '' : 'hidden'}">
+            <div class="flex gap-1 mb-2" style="flex-wrap:wrap;">
+              ${BRAND_PRESETS.map((pr) => `<button type="button" class="btn btn-outline btn-xs" data-dr-preset="${pr.key}">${U.escapeHtml(pr.label)}</button>`).join('')}
+              <button type="button" class="btn btn-ghost btn-xs text-danger" id="btn-dr-clear-brands">Xóa hết quy tắc Hãng</button>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(126px, 1fr)); gap:8px;">
+              ${BRAND_RULE_KEYS.map((bk) => {
+                const rawV = brandAdj[bk];
+                const disp = rawV !== undefined && rawV !== null && rawV !== '' ? String(rawV) : '';
+                return `
+                  <div class="summary-box" style="margin-top:0; padding:8px 10px;">
+                    <label class="form-label" style="font-size:11.5px; display:block; margin-bottom:4px;">Hãng ${bk}</label>
+                    <input type="text" class="input input-sm num text-right font-bold" data-dr-brand="${bk}" value="${U.escapeHtml(disp)}" placeholder="Trống" />
+                  </div>
+                `;
+              }).join('')}
+            </div>
           </div>
         </div>
       </div>
@@ -882,6 +920,22 @@
     const drBaseSel = container.querySelector('#dr-cus-base');
     const drDefType = container.querySelector('#dr-cus-deftype');
     const drDefVal = container.querySelector('#dr-cus-defval');
+    const drBrandPanel = container.querySelector('#dr-brand-panel');
+    const drToggleBrands = container.querySelector('#btn-dr-toggle-brands');
+
+    if (drToggleBrands && drBrandPanel) {
+      drToggleBrands.addEventListener('click', () => {
+        const willOpen = drBrandPanel.classList.contains('hidden');
+        drBrandPanel.classList.toggle('hidden', !willOpen);
+        drToggleBrands.textContent = willOpen ? '▾ Thu gọn bảng Hãng' : '▸ Mở bảng chỉnh theo từng Hãng';
+      });
+    }
+    drBaseSel.addEventListener('change', () => {
+      if (drBaseSel.value === 'standard' && drBrandPanel && drBrandPanel.classList.contains('hidden')) {
+        drBrandPanel.classList.remove('hidden');
+        if (drToggleBrands) drToggleBrands.textContent = '▾ Thu gọn bảng Hãng';
+      }
+    });
 
     container.querySelectorAll('[data-dr-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
