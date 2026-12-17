@@ -339,7 +339,7 @@
         invoicePrefix: String(fd.get('invoicePrefix') || 'HD').trim().toUpperCase() || 'HD',
         returnPrefix: String(fd.get('returnPrefix') || 'TH').trim().toUpperCase() || 'TH',
         receiptPrefix: String(fd.get('receiptPrefix') || 'PT').trim().toUpperCase() || 'PT',
-        stockInPrefix: String(fd.get('stockInPrefix') || 'PN').trim().toUpperCase() || 'PN',
+        stockInPrefix: String((db.settings && db.settings.stockInPrefix) || 'PN').trim().toUpperCase() || 'PN',
         showShopPriceOnInvoice: e.target.querySelector('[name="showShopPriceOnInvoice"]').checked,
         showDebtOnInvoice: e.target.querySelector('[name="showDebtOnInvoice"]').checked,
       });

@@ -143,6 +143,7 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 .text-right { text-align: right; }
 .text-center { text-align: center; }
 .text-left { text-align: left; }
+.text-main { color: var(--text-main); }
 .text-muted { color: var(--text-muted); }
 .text-secondary { color: var(--text-secondary); }
 .text-primary { color: var(--primary-text); }

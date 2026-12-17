@@ -1,5 +1,5 @@
-# SỉPro - Zero-Dependency Windows PowerShell Local Server
-# Dùng làm máy chủ dự phòng khi máy tính chưa cài Node.js
+# SiPro - Zero-Dependency Windows PowerShell Local Server
+# Dung lam may chu du phong khi may tinh chua cai Node.js
 
 param(
     [int]$Port = 3868,

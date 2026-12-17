@@ -80,7 +80,7 @@ try {
         }
     }
 
-    # 4. Chi ghi de cac thu muc/tep ung dung — TUYET DOI KHONG CHAM VAO data\
+    # 4. Chi ghi de cac thu muc/tep ung dung - TUYET DOI KHONG CHAM VAO data\
     $allowedDirs = @('web', 'server', 'scripts', 'assets')
     foreach ($dirName in $allowedDirs) {
         $srcDir = Join-Path $sourceRoot $dirName
@@ -116,7 +116,7 @@ try {
     }
 
     # Doc phien ban moi sau cap nhat
-    $newVersion = '6.1.0'
+    $newVersion = '6.5.0'
     $verFile = Join-Path $RootDir 'version.json'
     if (Test-Path -LiteralPath $verFile -PathType Leaf) {
         try {

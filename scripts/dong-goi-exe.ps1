@@ -29,8 +29,8 @@ $assetsDir    = Join-Path $RootDir 'assets'
 
 # Doc thong tin phien ban tu version.json va release-config.json
 $verInfo = [ordered]@{
-    appName            = 'Sỉ Thời Trang 6.0'
-    version            = '6.1.0'
+    appName            = 'Si Thoi Trang 6.0'
+    version            = '6.5.0'
     buildDate          = (Get-Date).ToString('yyyy-MM-dd')
     channel            = 'stable'
     defaultManifestUrl = ''

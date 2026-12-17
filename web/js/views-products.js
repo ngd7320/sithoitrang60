@@ -391,7 +391,7 @@
                             </td>
                             <td class="text-right nowrap">
                               <input type="text" class="inline-price-input shop-price" data-inline-shop="${p.id}" value="${U.formatNum(shopPrice)}" title="Sửa trực tiếp Giá shop rồi nhấn Enter" />
-                              <button type="button" class="btn btn-ghost btn-xs" style="padding:2px 5px;" data-recalc-shop="${p.id}" title="Tự tính lại Giá shop từ Giá chuẩn">⚡</button>
+                              <button type="button" class="btn btn-ghost btn-xs" style="padding:2px 5px;" data-recalc-shop="${p.id}" title="${isStdBase ? 'Tự tính lại Giá shop từ Giá chuẩn' : 'Tự suy lại Giá chuẩn từ Giá shop'}">⚡</button>
                             </td>
                             <td class="text-right num" data-inline-margin="${p.id}">
                               ${
