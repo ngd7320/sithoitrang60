@@ -34,57 +34,8 @@
     return b ? b.name : bankId || '';
   }
 
-  function buildVietQrUrl(settings, amount, addInfo) {
-    if (!settings || !settings.bankId || !settings.bankAccount) return '';
-    const bank = encodeURIComponent(String(settings.bankId).trim());
-    const acc = encodeURIComponent(String(settings.bankAccount).replace(/\s+/g, ''));
-    if (!bank || !acc) return '';
-    const params = [];
-    const amt = Math.max(0, Math.round(Number(amount) || 0));
-    if (amt > 0) params.push('amount=' + amt);
-    if (addInfo) params.push('addInfo=' + encodeURIComponent(addInfo));
-    if (settings.bankAccountName) params.push('accountName=' + encodeURIComponent(settings.bankAccountName));
-    return `https://img.vietqr.io/image/${bank}-${acc}-compact2.png${params.length ? '?' + params.join('&') : ''}`;
-  }
-
-  function buildQrBoxHtml(settings, amount, addInfo, compact = false) {
-    const U = SiPro.Utils;
-    const dynamicUrl = buildVietQrUrl(settings, amount, addInfo);
-    const offlineImg = settings && settings.bankQrImage ? settings.bankQrImage : '';
-    if (!dynamicUrl && !offlineImg) return '';
-
-    const primarySrc = dynamicUrl || offlineImg;
-    const fallbackAttr =
-      dynamicUrl && offlineImg
-        ? `onerror="this.onerror=null;this.src='${U.escapeHtml(offlineImg)}';"`
-        : `onerror="this.style.display='none';"`;
-
-    const bankSummary = settings.bankAccount
-      ? `${getBankName(settings.bankId)} • <strong>${U.escapeHtml(settings.bankAccount)}</strong>${settings.bankAccountName ? ' • ' + U.escapeHtml(settings.bankAccountName) : ''}`
-      : U.escapeHtml(settings.shopBank || '');
-
-    if (compact) {
-      return `
-        <div style="text-align:center; margin:8px 0; padding-top:6px; border-top:1px dashed #666;">
-          <div style="font-weight:700; font-size:10.5px; margin-bottom:4px;">QUÉT MÃ QR CHUYỂN KHOẢN</div>
-          <img src="${U.escapeHtml(primarySrc)}" ${fallbackAttr} alt="VietQR" style="width:145px; max-width:100%; height:auto; display:inline-block;" />
-          <div style="font-size:10px; margin-top:3px;">${bankSummary}</div>
-          ${amount > 0 ? `<div style="font-size:10px;">Số tiền: <strong>${U.formatVND(amount)}</strong> • ND: ${U.escapeHtml(addInfo)}</div>` : ''}
-        </div>
-      `;
-    }
-
-    return `
-      <div style="display:flex; align-items:center; gap:12px; border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; margin:8px 0; background:#f8fafc;">
-        <img src="${U.escapeHtml(primarySrc)}" ${fallbackAttr} alt="VietQR" style="width:118px; height:auto; border-radius:4px; background:#fff; border:1px solid #e2e8f0; flex-shrink:0;" />
-        <div style="font-size:11.5px; line-height:1.5;">
-          <div style="font-weight:800; font-size:12px; text-transform:uppercase; margin-bottom:2px;">Quét mã QR chuyển khoản nhanh</div>
-          <div>${bankSummary}</div>
-          ${amount > 0 ? `<div>Số tiền cần thanh toán: <strong>${U.formatVND(amount)}</strong></div>` : ''}
-          ${addInfo ? `<div>Nội dung chuyển khoản: <strong class="font-mono">${U.escapeHtml(addInfo)}</strong></div>` : ''}
-        </div>
-      </div>
-    `;
+  function buildVietQrUrl() {
+    return '';
   }
 
   function applyPageSizeStyle(format) {

@@ -72,11 +72,11 @@ function buildAppMenu() {
             dialog.showMessageBox(mainWindow, {
               type: 'info',
               title: 'Sỉ Thời Trang 6.0',
-              message: 'Sỉ Thời Trang 6.0 — Phần mềm Quản Lý Bán Sỉ Quần Áo',
+              message: 'Sỉ Thời Trang 6.0 — Phần mềm Quản Lý Bán Sỉ Quần Áo Theo RI',
               detail:
-                'Phiên bản: 6.0.0 Desktop\n' +
-                'Quản lý Lookbook mẫu quần áo (Size/Ri, Màu, Chất liệu), tự điền Giá lấy ↔ Giá shop, ' +
-                'nhiều mức chiết khấu riêng cho từng shop, lập/in hóa đơn A4/A5/K80 kèm VietQR và sổ công nợ chi tiết.\n\n' +
+                'Phiên bản: 6.3.0 Desktop\n' +
+                'Quản lý bán sỉ quần áo theo Số ri × Cái/ri × Đơn giá (không cần nhập kho rườm rà), tự suy Cái/ri theo đầu mã 1..7, ' +
+                'nhiều mức chiết khấu riêng cho từng khách/hãng, nhập trực tiếp file Excel (.xlsm), lập/in hóa đơn A5 Ngang chuẩn YORI KIDS & sổ công nợ chi tiết.\n\n' +
                 'Thư mục dữ liệu:\n' +
                 (serverHandle ? serverHandle.dataDir : ''),
             });

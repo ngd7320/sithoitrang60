@@ -40,7 +40,7 @@ if exist "%SRC_DIR%\assets" (
     if errorlevel 8 goto COPY_ERR
 )
 
-for %%F in (MoPhanMemBanSi.bat MoPhanMemBanSi_AnCuaSo.vbs TaoShortcutDesktop.bat GoCaiDatPhanMem.bat README.md) do (
+for %%F in (MoPhanMemBanSi.bat MoPhanMemBanSi_AnCuaSo.vbs TaoShortcutDesktop.bat GoCaiDatPhanMem.bat version.json release-config.json README.md) do (
     if exist "%SRC_DIR%\%%F" copy /Y "%SRC_DIR%\%%F" "%INSTALL_DIR%\%%F" >nul
 )
 
@@ -83,7 +83,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
 echo [4/4] Dang dang ky ung dung trong Windows (Installed Apps)...
 set "UNINST_KEY=HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\SiThoiTrang60"
 reg add "%UNINST_KEY%" /v "DisplayName" /t REG_SZ /d "Si Thoi Trang 6.0 - Quan Ly Ban Si Quan Ao" /f >nul
-reg add "%UNINST_KEY%" /v "DisplayVersion" /t REG_SZ /d "6.0.0" /f >nul
+reg add "%UNINST_KEY%" /v "DisplayVersion" /t REG_SZ /d "6.3.0" /f >nul
 reg add "%UNINST_KEY%" /v "Publisher" /t REG_SZ /d "Si Thoi Trang 6.0" /f >nul
 reg add "%UNINST_KEY%" /v "InstallLocation" /t REG_SZ /d "%INSTALL_DIR%" /f >nul
 reg add "%UNINST_KEY%" /v "DisplayIcon" /t REG_SZ /d "%INSTALL_DIR%\assets\siquanao60.ico" /f >nul

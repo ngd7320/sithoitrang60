@@ -130,13 +130,6 @@
         this.navigate('pos');
       });
 
-      const quickDebtBtn = document.getElementById('btn-quick-debt');
-      if (quickDebtBtn) {
-        quickDebtBtn.addEventListener('click', () => {
-          SiPro.Views.openDebtAdjustModal('payment', null);
-        });
-      }
-
       const guideQuickBtn = document.getElementById('btn-quick-guide');
       if (guideQuickBtn) {
         guideQuickBtn.addEventListener('click', () => this.navigate('guide'));
