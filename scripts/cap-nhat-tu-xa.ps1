@@ -116,7 +116,7 @@ try {
     }
 
     # Doc phien ban moi sau cap nhat
-    $newVersion = '6.5.0'
+    $newVersion = '6.6.0'
     $verFile = Join-Path $RootDir 'version.json'
     if (Test-Path -LiteralPath $verFile -PathType Leaf) {
         try {

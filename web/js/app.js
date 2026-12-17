@@ -209,6 +209,8 @@
         const actions = [
           { group: 'Thao tác nhanh', title: 'Lập hóa đơn sỉ quần áo mới (theo Ri)', meta: 'Phím F2', run: () => this.navigate('pos') },
           { group: 'Thao tác nhanh', title: '📥 Nhập dữ liệu trực tiếp từ file Excel (.xlsm / .xlsx)', meta: 'hoadon24 / YORI24', run: () => SiPro.ExcelImport.openExcelImportModal() },
+          { group: 'Thao tác nhanh', title: '📤 Xuất toàn bộ dữ liệu ra Excel (.xlsx — 5 sheet) & Sao lưu (.json)', meta: 'Xuất dữ liệu', run: () => SiPro.DataExport.openExportModal() },
+          { group: 'Thao tác nhanh', title: '🗑 Xóa toàn bộ / Xóa chọn lọc dữ liệu (tự sao lưu trước khi xóa)', meta: 'Xóa dữ liệu', run: () => SiPro.DataExport.openWipeDataModal() },
           { group: 'Thao tác nhanh', title: '⚡ Tạo nhanh bộ Size (Đầu 1-Nhí / 2-Đại / 3-Mẹ / 5-Ri7)', meta: 'List Hàng', run: () => SiPro.Views.openBatchSizeModal() },
           { group: 'Thao tác nhanh', title: 'Thêm mẫu quần áo mới (Tự suy Cái/ri & Giá shop)', meta: 'List Hàng', run: () => SiPro.Views.openProductModal(null) },
           { group: 'Thao tác nhanh', title: 'Ghi nhận khách thanh toán công nợ (Thu nợ)', meta: 'Công nợ', run: () => SiPro.Views.openDebtAdjustModal('payment', null) },

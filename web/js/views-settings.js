@@ -16,7 +16,7 @@
     const isServer = S.isServerMode();
     const serverInfo = S.getServerInfo();
     const backups = isServer ? await S.listServerBackups() : [];
-    const localVer = SiPro.Updater ? await SiPro.Updater.loadLocalVersion() : { version: '6.5.0', buildDate: '' };
+    const localVer = SiPro.Updater ? await SiPro.Updater.loadLocalVersion() : { version: '6.6.0', buildDate: '' };
     const effectiveManifestUrl = SiPro.Updater ? SiPro.Updater.getEffectiveManifestUrl() : st.updateManifestUrl || '';
 
     let currentLogoImg = st.shopLogo || '';
@@ -151,8 +151,68 @@
           </div>
         </div>
 
-        <!-- Nhập Excel (.xlsm), Cập nhật phần mềm từ xa, Sao lưu & An toàn dữ liệu -->
+        <!-- Xuất dữ liệu, Nhập Excel, Xóa toàn bộ dữ liệu, Cập nhật từ xa & Sao lưu -->
         <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="card" style="border-color:var(--border-strong);">
+            <div class="card-header">
+              <h3 class="card-title">📤 Xuất dữ liệu, Nhập Excel &amp; 🗑 Xóa dữ liệu</h3>
+            </div>
+            <div class="card-body">
+              <div class="summary-box mb-3" style="margin-top:0; font-size:12.5px;">
+                <div><strong>Dữ liệu hiện có:</strong> <strong>${db.products.length.toLocaleString('vi-VN')}</strong> SP • <strong>${db.customers.length.toLocaleString('vi-VN')}</strong> KH •
+                  <strong>${db.customerDiscounts.length}</strong> mức CK • <strong>${db.invoices.length.toLocaleString('vi-VN')}</strong> HĐ •
+                  <strong>${(db.salesReturns || []).length}</strong> phiếu trả • <strong>${db.debtTransactions.length.toLocaleString('vi-VN')}</strong> bút toán nợ.
+                </div>
+                <div class="mt-1"><strong>Chế độ lưu trữ:</strong> ${
+                  isServer
+                    ? `<span class="badge badge-green">Lưu trực tiếp vào ổ cứng (${U.escapeHtml(S.getMode())})</span>`
+                    : `<span class="badge badge-amber">Lưu cục bộ trình duyệt (IndexedDB)</span>`
+                }</div>
+                ${
+                  isServer && serverInfo && serverInfo.dataDir
+                    ? `<div class="mt-1 text-secondary">Thư mục lưu: <code class="font-mono" style="word-break:break-all;">${U.escapeHtml(serverInfo.dataDir)}</code></div>`
+                    : ''
+                }
+              </div>
+
+              <div class="form-label mb-1">1. Xuất dữ liệu &amp; Sao lưu dự phòng</div>
+              <div class="flex gap-2 mb-3" style="flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-set-export-xlsx">📊 Xuất Excel (.xlsx — 5 sheet)</button>
+                <button type="button" class="btn btn-soft-primary btn-sm" id="btn-set-open-export">📤 Chọn bảng xuất lẻ...</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-set-export-json">💾 Tải sao lưu (.json)</button>
+              </div>
+
+              <div class="form-label mb-1">2. Nhập &amp; Khôi phục dữ liệu</div>
+              <div class="flex gap-2 mb-3" style="flex-wrap:wrap;">
+                <button type="button" class="btn btn-soft-blue btn-sm" id="btn-set-import-xlsm">📥 Nhập từ file Excel (.xlsm / .xlsx)</button>
+                <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+                  <span>📂 Khôi phục từ file sao lưu (.json)</span>
+                  <input type="file" id="inp-set-import-json" accept=".json,application/json" class="hidden" />
+                </label>
+              </div>
+
+              <div class="form-label mb-1">3. Xóa toàn bộ / Xóa chọn lọc dữ liệu</div>
+              <div class="flex gap-2" style="flex-wrap:wrap;">
+                <button type="button" class="btn btn-danger btn-sm" id="btn-set-wipe-all">🗑 Xóa toàn bộ / Xóa chọn lọc dữ liệu...</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-set-load-demo">Nạp lại dữ liệu mẫu</button>
+              </div>
+
+              ${
+                isServer && backups.length > 0
+                  ? `<div class="mt-3">
+                      <div class="form-label mb-1">Bản sao lưu tự động gần đây trên ổ cứng (tối đa 30 bản trong data/backups/):</div>
+                      <div style="max-height:130px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; padding:6px 10px; font-size:12px;">
+                        ${backups
+                          .slice(0, 10)
+                          .map((b) => `<div class="flex justify-between" style="padding:3px 0; border-bottom:1px solid var(--border);"><span class="font-mono">${U.escapeHtml(b.name)}</span><span class="text-muted">${Math.round(b.size / 1024)} KB</span></div>`)
+                          .join('')}
+                      </div>
+                    </div>`
+                  : ''
+              }
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-header">
               <h3 class="card-title">🔄 Cập nhật &amp; Nâng cấp phần mềm từ xa (OTA)</h3>
@@ -173,81 +233,6 @@
               <div class="flex gap-2" style="flex-wrap:wrap;">
                 <button type="button" class="btn btn-primary btn-sm" id="btn-set-check-update">🔍 Kiểm tra &amp; Cập nhật ngay</button>
                 <button type="button" class="btn btn-outline btn-sm" id="btn-set-save-update-cfg">Lưu link cập nhật</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">📥 Nhập dữ liệu trực tiếp từ file Excel (.xlsm / .xlsx)</h3>
-            </div>
-            <div class="card-body">
-              <p class="text-secondary" style="margin-top:0; font-size:13px;">
-                Hỗ trợ đọc trực tiếp các file kho thực tế như <code>hoadon24.xlsm</code>, <code>YORI24.xlsm</code>, <code>luudo.xlsm</code>, <code>YORI23.xlsm</code>.
-                Tự động lấy <strong>List Hàng</strong> (mã, tên, Giá Shop, Giá Chuẩn, Hãng, Cái/ri), <strong>Khách Hàng</strong> (chiết khấu, quy tắc theo Hãng, Tiền nợ) và <strong>TONGHOADON</strong> — có thể gộp nhiều file liên tiếp!
-              </p>
-              <button type="button" class="btn btn-primary btn-sm" id="btn-set-import-xlsm">📥 Chọn file Excel (.xlsm / .xlsx) để nhập ngay</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">Lưu trữ &amp; Sao lưu dữ liệu</h3>
-            </div>
-            <div class="card-body">
-              <div class="summary-box mb-3" style="margin-top:0; font-size:13px;">
-                <div><strong>Chế độ lưu trữ hiện tại:</strong> ${
-                  isServer
-                    ? `<span class="badge badge-green">Lưu trực tiếp vào ổ cứng (${U.escapeHtml(S.getMode())})</span>`
-                    : `<span class="badge badge-amber">Lưu cục bộ trình duyệt (IndexedDB)</span>`
-                }</div>
-                ${
-                  isServer && serverInfo && serverInfo.dataDir
-                    ? `<div class="mt-2 text-secondary">Thư mục dữ liệu: <code class="font-mono" style="word-break:break-all;">${U.escapeHtml(serverInfo.dataDir)}</code></div>`
-                    : `<div class="mt-2 text-secondary">Mẹo: Mở phần mềm bằng file <strong>MoPhanMemBanSi.bat</strong> để tự động lưu trực tiếp vào thư mục <code>data/</code> và tạo bản sao lưu định kỳ trên ổ cứng.</div>`
-                }
-                <div class="mt-2 text-secondary">
-                  Thống kê dữ liệu: <strong>${db.products.length}</strong> SP • <strong>${db.customers.length}</strong> KH •
-                  <strong>${db.customerDiscounts.length}</strong> mức CK • <strong>${db.invoices.length}</strong> HĐ •
-                  <strong>${(db.salesReturns || []).length}</strong> phiếu trả • <strong>${db.debtTransactions.length}</strong> bút toán nợ.
-                </div>
-              </div>
-
-              <div class="flex gap-2 mb-3" style="flex-wrap:wrap;">
-                <button type="button" class="btn btn-primary btn-sm" id="btn-set-export-json">Tải file sao lưu (.json)</button>
-                <label class="btn btn-outline btn-sm" style="cursor:pointer;">
-                  <span>Khôi phục từ file sao lưu (.json)</span>
-                  <input type="file" id="inp-set-import-json" accept=".json,application/json" class="hidden" />
-                </label>
-              </div>
-
-              ${
-                isServer && backups.length > 0
-                  ? `<div class="mt-3">
-                      <div class="form-label mb-2">Bản sao lưu tự động gần đây trên ổ cứng (tối đa 30 bản trong data/backups/):</div>
-                      <div style="max-height:150px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; padding:6px 10px; font-size:12px;">
-                        ${backups
-                          .slice(0, 10)
-                          .map((b) => `<div class="flex justify-between" style="padding:3px 0; border-bottom:1px solid var(--border);"><span class="font-mono">${U.escapeHtml(b.name)}</span><span class="text-muted">${Math.round(b.size / 1024)} KB</span></div>`)
-                          .join('')}
-                      </div>
-                    </div>`
-                  : ''
-              }
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">Quản lý dữ liệu mẫu &amp; Khởi tạo lại</h3>
-            </div>
-            <div class="card-body">
-              <p class="text-secondary" style="margin-top:0; font-size:13px;">
-                Dùng nút bên dưới nếu bạn muốn nạp lại dữ liệu mẫu để thử nghiệm, hoặc xóa sạch toàn bộ dữ liệu để bắt đầu sử dụng thực tế cho cửa hàng.
-              </p>
-              <div class="flex gap-2" style="flex-wrap:wrap;">
-                <button type="button" class="btn btn-outline btn-sm" id="btn-set-load-demo">Nạp lại dữ liệu mẫu</button>
-                <button type="button" class="btn btn-soft-danger btn-sm" id="btn-set-wipe-all">Xóa sạch dữ liệu (Dùng thật)</button>
               </div>
             </div>
           </div>
@@ -370,11 +355,15 @@
       SiPro.ExcelImport.openExcelImportModal();
     });
 
-    // Export JSON backup
+    // Export Excel (.xlsx) & Export Center & JSON backup
+    container.querySelector('#btn-set-export-xlsx').addEventListener('click', () => {
+      SiPro.DataExport.exportFullExcel(App.db);
+    });
+    container.querySelector('#btn-set-open-export').addEventListener('click', () => {
+      SiPro.DataExport.openExportModal();
+    });
     container.querySelector('#btn-set-export-json').addEventListener('click', () => {
-      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-      U.downloadTextFile(`sipro-backup-${stamp}.json`, JSON.stringify(App.db, null, 2), 'application/json;charset=utf-8');
-      App.toast('Đã tải xuống file sao lưu dữ liệu (.json)!', 'success');
+      SiPro.DataExport.exportFullJson(App.db);
     });
 
     // Import JSON backup
@@ -424,20 +413,9 @@
       );
     });
 
-    // Wipe all
+    // Wipe all / selective wipe modal
     container.querySelector('#btn-set-wipe-all').addEventListener('click', () => {
-      App.confirm(
-        'Xóa sạch toàn bộ dữ liệu?',
-        'Toàn bộ sản phẩm, khách hàng, chiết khấu, hóa đơn, phiếu trả và công nợ sẽ bị xóa (giữ lại thông tin cửa hàng). Nên tải file sao lưu trước nếu cần!',
-        async () => {
-          App.db = S.createEmptyDb(App.db.settings);
-          SiPro.Views.resetPosDraft();
-          await App.persist(true);
-          App.refreshChrome();
-          App.toast('Đã xóa sạch dữ liệu. Sẵn sàng bắt đầu dùng thật!', 'success');
-          App.renderCurrentView();
-        }
-      );
+      SiPro.DataExport.openWipeDataModal();
     });
   }
 

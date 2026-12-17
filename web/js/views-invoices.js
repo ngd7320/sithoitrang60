@@ -134,6 +134,7 @@
         </div>
         <div class="toolbar-group">
           <button class="btn btn-outline btn-sm" id="inv-top-xlsm">📥 Nhập Excel (.xlsm)</button>
+          <button class="btn btn-outline btn-sm" id="inv-top-xlsx">📊 Xuất Excel (.xlsx)</button>
           <button class="btn btn-primary btn-sm" id="inv-top-new">+ Lập hóa đơn mới</button>
         </div>
       </div>
@@ -148,6 +149,7 @@
     });
     container.querySelector('#inv-top-new').addEventListener('click', () => App.navigate('pos'));
     container.querySelector('#inv-top-xlsm').addEventListener('click', () => SiPro.ExcelImport.openExcelImportModal());
+    container.querySelector('#inv-top-xlsx').addEventListener('click', () => SiPro.DataExport.exportSingleExcel(db, 'invoices'));
 
     const bodyHost = container.querySelector('#inv-tab-body');
     if (invState.tab === 'returns') {

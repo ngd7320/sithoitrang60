@@ -189,6 +189,8 @@
             <button class="btn btn-soft-blue btn-sm" data-dash-action="reports">📊 Phân tích tổng hợp</button>
             <button class="btn btn-outline btn-sm" data-dash-action="debt-pay">Thu nợ khách</button>
             <button class="btn btn-outline btn-sm" data-dash-action="debt-add">+ Cộng nợ</button>
+            <button class="btn btn-outline btn-sm" data-dash-action="export-data">📤 Xuất dữ liệu</button>
+            <button class="btn btn-soft-danger btn-sm" data-dash-action="wipe-data">🗑 Xóa dữ liệu</button>
             <button class="btn btn-ghost btn-sm" data-dash-action="guide">📖 Hướng dẫn sử dụng</button>
           </div>
         </div>
@@ -354,6 +356,8 @@
         else if (act === 'add-product') SiPro.Views.openProductModal(null);
         else if (act === 'debt-pay') SiPro.Views.openDebtAdjustModal('payment', null);
         else if (act === 'debt-add') SiPro.Views.openDebtAdjustModal('debt_add', null);
+        else if (act === 'export-data') SiPro.DataExport.openExportModal();
+        else if (act === 'wipe-data') SiPro.DataExport.openWipeDataModal();
       });
     });
 

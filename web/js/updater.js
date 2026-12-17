@@ -12,7 +12,7 @@
   const DEFAULT_MANIFEST_URL = 'https://github.com/ngd7320/sithoitrang60/releases/latest/download/latest.json';
 
   let localVersionInfo = {
-    version: '6.5.0',
+    version: '6.6.0',
     buildDate: '',
     channel: 'stable',
     canAutoUpdate: false,

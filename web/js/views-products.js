@@ -174,6 +174,7 @@
           <button type="button" class="btn ${uiState.showAutoFill ? 'btn-soft-primary' : 'btn-outline'} btn-sm" id="btn-toggle-autofill" title="Cài đặt tự điền Giá shop ↔ Giá chuẩn khi thêm mẫu">⚙ Tự điền giá</button>
           <button type="button" class="btn btn-outline btn-sm" id="btn-prod-batch-size" title="Tạo cùng lúc bộ size Đầu 1, 2, 3, 5...">Bộ Size</button>
           <button type="button" class="btn btn-outline btn-sm" id="btn-prod-xlsm-import" title="Đọc trực tiếp file hoadon24.xlsm, YORI24.xlsm, luudo.xlsm...">📥 Nhập Excel</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-prod-xlsx-export" title="Xuất danh sách quần áo ra file Excel (.xlsx)">📊 Xuất Excel</button>
           <button type="button" class="btn btn-outline btn-sm" id="btn-prod-csv-import">Nhập CSV</button>
           <button type="button" class="btn btn-outline btn-sm" id="btn-prod-csv-export">Xuất CSV</button>
           <button type="button" class="btn btn-primary btn-sm" id="btn-prod-add">+ Thêm mẫu mới</button>
@@ -878,6 +879,7 @@
     container.querySelector('#btn-prod-add-full').addEventListener('click', () => openProductModal(null));
     container.querySelector('#btn-prod-batch-size').addEventListener('click', () => openBatchSizeModal());
     container.querySelector('#btn-prod-xlsm-import').addEventListener('click', () => SiPro.ExcelImport.openExcelImportModal());
+    container.querySelector('#btn-prod-xlsx-export').addEventListener('click', () => SiPro.DataExport.exportSingleExcel(db, 'products'));
     const emptyXlsm = container.querySelector('#btn-empty-xlsm');
     if (emptyXlsm) emptyXlsm.addEventListener('click', () => SiPro.ExcelImport.openExcelImportModal());
     container.querySelector('#btn-prod-csv-export').addEventListener('click', exportProductsCsv);

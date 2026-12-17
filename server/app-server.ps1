@@ -90,7 +90,7 @@ function Invoke-HttpFetchBytes {
 function Get-LocalVersionInfo {
     $fallback = @{
         appName            = 'Si Thoi Trang 6.0'
-        version            = '6.5.0'
+        version            = '6.6.0'
         buildDate          = ''
         channel            = 'stable'
         defaultManifestUrl = ''

@@ -103,7 +103,8 @@
           <button class="tab-btn ${debtState.tab === 'history' ? 'active' : ''}" data-tab="history">Lịch sử giao dịch công nợ (${db.debtTransactions.length})</button>
         </div>
         <div class="toolbar-group">
-          <button class="btn btn-outline btn-sm" id="btn-debt-export-csv">Xuất công nợ CSV</button>
+          <button class="btn btn-outline btn-sm" id="btn-debt-export-xlsx">📊 Xuất Excel (.xlsx)</button>
+          <button class="btn btn-outline btn-sm" id="btn-debt-export-csv">Xuất CSV</button>
           <button class="btn btn-warning btn-sm" id="btn-debt-add">+ Thêm cộng nợ khách</button>
           <button class="btn btn-success btn-sm" id="btn-debt-pay">+ Khách thanh toán (Thu nợ)</button>
         </div>
@@ -120,6 +121,7 @@
       });
     });
 
+    container.querySelector('#btn-debt-export-xlsx').addEventListener('click', () => SiPro.DataExport.exportSingleExcel(db, 'debt'));
     container.querySelector('#btn-debt-export-csv').addEventListener('click', () => exportDebtCsv(customerRows));
     container.querySelector('#btn-debt-pay').addEventListener('click', () => openDebtAdjustModal('payment', null));
     container.querySelector('#btn-debt-add').addEventListener('click', () => openDebtAdjustModal('debt_add', null));

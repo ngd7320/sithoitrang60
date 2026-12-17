@@ -18,7 +18,7 @@ if errorlevel 1 (
 )
 
 for /f "usebackq delims=" %%V in (`powershell -NoProfile -Command "(Get-Content -LiteralPath 'version.json' -Raw -Encoding UTF8 | ConvertFrom-Json).version"`) do set "APP_VER=%%V"
-if "%APP_VER%"=="" set "APP_VER=6.5.0"
+if "%APP_VER%"=="" set "APP_VER=6.6.0"
 set "TAG_NAME=v%APP_VER%"
 
 echo [1/3] Kiem tra thay doi & commit (Phien ban: %TAG_NAME%)...

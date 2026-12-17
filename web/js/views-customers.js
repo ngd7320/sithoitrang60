@@ -113,6 +113,7 @@
         </div>
         <div class="toolbar-group">
           <button class="btn btn-soft-primary btn-sm" id="btn-cus-xlsm-import">📥 Nhập từ Excel (.xlsm)</button>
+          <button class="btn btn-outline btn-sm" id="btn-cus-export-xlsx">📊 Xuất Excel</button>
           <button class="btn btn-outline btn-sm" id="btn-cus-goto-disc">% Bảng giá &amp; CK theo khách</button>
           <button class="btn btn-primary btn-sm" id="btn-cus-add">+ Thêm khách hàng mới</button>
         </div>
@@ -195,6 +196,7 @@
     });
     container.querySelector('#btn-cus-add').addEventListener('click', () => openCustomerModal(null));
     container.querySelector('#btn-cus-xlsm-import').addEventListener('click', () => SiPro.ExcelImport.openExcelImportModal());
+    container.querySelector('#btn-cus-export-xlsx').addEventListener('click', () => SiPro.DataExport.exportSingleExcel(db, 'customers'));
     container.querySelector('#btn-cus-goto-disc').addEventListener('click', () => App.navigate('discounts'));
 
     container.querySelectorAll('[data-cus-disc]').forEach((b) => {

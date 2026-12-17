@@ -1,13 +1,12 @@
 {
   "appName": "Sỉ Thời Trang 6.0",
-  "version": "6.5.0",
-  "buildDate": "2026-12-17",
+  "version": "6.6.0",
+  "buildDate": "2026-12-18",
   "channel": "stable",
   "defaultManifestUrl": "https://github.com/ngd7320/sithoitrang60/releases/latest/download/latest.json",
   "notes": [
-    "Sửa triệt để lỗi cập nhật từ GitHub trên máy khách chạy PowerShell (hỗ trợ fallback GitHub Releases API, tự xử lý UTF-8 BOM, phân biệt rõ kho chưa phát hành Release vs kho Riêng tư/Private)",
-    "Cải tiến DayLenGitHub.bat và GitHub Actions để phát hành tự động 3 file OTA (Setup.exe, Portable.zip, latest.json) lên GitHub Releases",
-    "Thiết kế lại giao diện Nhập sản phẩm siêu gọn & dễ hiểu: cho phép chọn trực tiếp Giá Chuẩn làm gốc hay Giá Shop làm gốc ngay trong lúc thêm mới, tự đảo vị trí ô nhập chính lên trước và không ép buộc chỉ nhập Giá Shop",
-    "Tích hợp cài đặt mức tự điền chênh lệch và xem trước giá bán thực tế cho từng khách hàng ngay trong form thêm sản phẩm"
+    "Thêm Trung tâm Xuất Dữ Liệu ra file Excel thật (.xlsx — 5 sheet: List Hàng, Khách Hàng, TONGHOADON, Sổ Công Nợ, Phiếu Trả Hàng) hoạt động 100% offline không lỗi font tiếng Việt và tương thích nhập ngược lại",
+    "Thêm nút Xuất Excel 1-click trên mọi màn hình chính (Tổng quan, Hóa đơn, Sản phẩm, Khách hàng, Công nợ, Cài đặt) và thanh tìm nhanh Ctrl+K",
+    "Nâng cấp Trung tâm Xóa Toàn Bộ / Xóa Chọn Lọc Dữ Liệu đặt nổi bật ngay đầu trang Cài đặt & Tổng quan (3 chế độ: Xóa dữ liệu bán hàng giữ cài đặt kho / Xóa trắng 100% về mặc định gốc / Xóa chọn lọc từng mục + tự động tải file sao lưu .json trước khi xóa)"
   ]
 }
