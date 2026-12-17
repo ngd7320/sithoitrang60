@@ -105,13 +105,25 @@
       .sort((a, b) => (Number(a.minQty) || 1) - (Number(b.minQty) || 1));
   }
 
-  function getEffectiveBasePrice(customer, product) {
+  function getEffectiveBasePrice(customer, product, settings) {
     const shopPrice = Math.max(0, Math.round(Number(product && product.wholesalePrice) || 0));
     const stdPrice = Math.max(0, Math.round(Number(product && product.importPrice) || 0));
-    if (customer && customer.pricingBase === 'standard' && stdPrice > 0) {
-      return { price: stdPrice, baseType: 'standard', baseLabel: 'Giá chuẩn', shopPrice, stdPrice };
+    const fallbackBase = settings && settings.defaultPricingBase === 'standard' ? 'standard' : 'shop';
+    const effectiveMode =
+      customer && (customer.pricingBase === 'standard' || customer.pricingBase === 'shop')
+        ? customer.pricingBase
+        : fallbackBase;
+
+    if (effectiveMode === 'standard') {
+      if (stdPrice > 0) {
+        return { price: stdPrice, baseType: 'standard', baseLabel: 'Giá chuẩn', shopPrice, stdPrice };
+      }
+      return { price: shopPrice, baseType: 'standard', baseLabel: 'Giá chuẩn', shopPrice, stdPrice };
     }
-    return { price: shopPrice > 0 ? shopPrice : stdPrice, baseType: 'shop', baseLabel: 'Giá shop', shopPrice: shopPrice > 0 ? shopPrice : stdPrice, stdPrice };
+    if (shopPrice > 0) {
+      return { price: shopPrice, baseType: 'shop', baseLabel: 'Giá shop', shopPrice, stdPrice };
+    }
+    return { price: stdPrice, baseType: 'shop', baseLabel: 'Giá shop', shopPrice: stdPrice, stdPrice };
   }
 
   function computeUnitPricing(basePrice, discountType, discountValue) {
@@ -182,7 +194,7 @@
   function resolveProductDiscount(db, customerId, product, qty, customBasePrice) {
     const U = SiPro.Utils;
     const customer = (db.customers || []).find((c) => c.id === customerId) || null;
-    const baseInfo = getEffectiveBasePrice(customer, product);
+    const baseInfo = getEffectiveBasePrice(customer, product, db && db.settings);
     const basePrice =
       customBasePrice !== undefined && customBasePrice !== null
         ? Math.max(0, Math.round(Number(customBasePrice) || 0))
@@ -345,7 +357,7 @@
       discountValue: 0,
       unitDiscount: 0,
       finalUnitPrice: basePrice,
-      label: 'Giá shop',
+      label: baseInfo.baseType === 'standard' ? 'Giá chuẩn' : 'Giá shop',
       allTiers,
       nextTier,
     };

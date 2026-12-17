@@ -12,7 +12,7 @@
   const DEFAULT_MANIFEST_URL = 'https://github.com/ngd7320/sithoitrang60/releases/latest/download/latest.json';
 
   let localVersionInfo = {
-    version: '6.4.0',
+    version: '6.5.0',
     buildDate: '',
     channel: 'stable',
     canAutoUpdate: false,
@@ -108,6 +108,9 @@
     });
     const data = await res.json();
     if (!res.ok || !data.ok) {
+      if (data && data.repoPrivateOrInvalid) {
+        throw new Error('Không truy cập được kho GitHub (kho có thể đang để chế độ Riêng tư/Private hoặc sai đường dẫn). Hãy chuyển kho sang Public và chạy DayLenGitHub.bat.');
+      }
       throw new Error((data && data.error) || 'Không thể kiểm tra cập nhật từ máy chủ');
     }
     lastCheckResult = data;
@@ -172,16 +175,31 @@
     return data;
   }
 
-  function openUpdateModal(initialResult) {
+  function openUpdateModal(initialResult, autoCheckNow = false) {
     const App = SiPro.App;
     const U = SiPro.Utils;
     const isServer = SiPro.Storage.isServerMode();
     let checkRes = initialResult || lastCheckResult;
+    let lastErrorMsg = '';
     const currentUrl = getEffectiveManifestUrl();
 
     const renderBody = (modalEl) => {
       const statusHost = modalEl.querySelector('#upd-status-host');
       const applyBtn = modalEl.querySelector('#btn-upd-apply');
+
+      if (lastErrorMsg) {
+        statusHost.innerHTML = `
+          <div class="alert-banner alert-warn" style="display:block; margin-bottom:0;">
+            <div class="font-bold text-danger">⚠ Không kiểm tra được bản mới từ máy chủ</div>
+            <div class="mt-1" style="font-size:12.5px;">${U.escapeHtml(lastErrorMsg)}</div>
+            <div class="text-secondary mt-2" style="font-size:12px;">
+              <strong>Gợi ý xử lý:</strong> Kiểm tra kết nối Internet, đảm bảo kho GitHub ở chế độ công khai (Public) và đã chạy <code>DayLenGitHub.bat</code> để phát hành Release. Hoặc dùng mục chọn file <code>SiThoiTrang60_Portable.zip</code> bên dưới để cập nhật ngoại tuyến.
+            </div>
+          </div>
+        `;
+        applyBtn.classList.add('hidden');
+        return;
+      }
 
       if (!checkRes) {
         statusHost.innerHTML = `
@@ -299,7 +317,7 @@
           App.toast(`Cập nhật thành công lên phiên bản v${res.updatedVersion || 'mới'}!`, 'success');
         };
 
-        checkBtn.addEventListener('click', async () => {
+        const runCheck = async () => {
           const url = urlInp.value.trim();
           if (!url) {
             App.toast('Vui lòng nhập link latest.json', 'warning');
@@ -310,18 +328,26 @@
             App.db.settings.updateManifestUrl = url;
             await App.persist();
           }
+          lastErrorMsg = '';
           checkBtn.disabled = true;
           checkBtn.textContent = 'Đang kiểm tra...';
           try {
             checkRes = await checkForUpdates(url, { silent: false });
             renderBody(modalEl);
           } catch (err) {
-            App.toast('Lỗi kiểm tra cập nhật: ' + err.message, 'error');
+            lastErrorMsg = err.message || 'Không kết nối được tới máy chủ cập nhật';
+            renderBody(modalEl);
+            App.toast('Lỗi kiểm tra cập nhật: ' + lastErrorMsg, 'error');
           } finally {
             checkBtn.disabled = false;
             checkBtn.textContent = '🔍 Kiểm tra bản mới';
           }
-        });
+        };
+
+        checkBtn.addEventListener('click', runCheck);
+        if (autoCheckNow && currentUrl) {
+          runCheck();
+        }
 
         applyBtn.addEventListener('click', async () => {
           if (!checkRes || !checkRes.packageUrl) return;

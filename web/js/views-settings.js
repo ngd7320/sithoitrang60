@@ -16,7 +16,7 @@
     const isServer = S.isServerMode();
     const serverInfo = S.getServerInfo();
     const backups = isServer ? await S.listServerBackups() : [];
-    const localVer = SiPro.Updater ? await SiPro.Updater.loadLocalVersion() : { version: '6.4.0', buildDate: '' };
+    const localVer = SiPro.Updater ? await SiPro.Updater.loadLocalVersion() : { version: '6.5.0', buildDate: '' };
     const effectiveManifestUrl = SiPro.Updater ? SiPro.Updater.getEffectiveManifestUrl() : st.updateManifestUrl || '';
 
     let currentLogoImg = st.shopLogo || '';
@@ -83,6 +83,15 @@
                   <option value="a5" ${st.defaultPrintFormat === 'a5' ? 'selected' : ''}>Khổ A5 Dọc (nửa trang A4)</option>
                   <option value="k80" ${st.defaultPrintFormat === 'k80' ? 'selected' : ''}>Khổ K80 (máy in bill nhiệt 80mm)</option>
                 </select>
+              </div>
+
+              <div class="form-field form-full">
+                <label class="form-label">Giá gốc mặc định khi nhập sản phẩm &amp; tính +/- cho khách</label>
+                <select class="select font-semibold" name="defaultPricingBase">
+                  <option value="standard" ${(st.defaultPricingBase || 'standard') === 'standard' ? 'selected' : ''}>Giá Chuẩn làm gốc — Nhập Giá Chuẩn trước, các khách +/- tiền từ Giá Chuẩn (Giá Shop tự tính thêm)</option>
+                  <option value="shop" ${st.defaultPricingBase === 'shop' ? 'selected' : ''}>Giá Shop làm gốc — Nhập Giá Shop trước, các khách trừ chiết khấu từ Giá Shop (kiểu YORI)</option>
+                </select>
+                <span class="form-hint">Bạn cũng có thể đổi trực tiếp ngay trong lúc thêm sản phẩm mới. Khách hàng đã cài riêng chế độ giá vẫn giữ nguyên chế độ riêng.</span>
               </div>
 
               <!-- Bảng quy ước Đầu mã -> Số Cái/ri -->
@@ -325,6 +334,7 @@
         showQrOnInvoice: false,
         invoiceNote: String(fd.get('invoiceNote') || '').trim(),
         defaultPrintFormat: fd.get('defaultPrintFormat') || 'a5_landscape',
+        defaultPricingBase: fd.get('defaultPricingBase') === 'shop' ? 'shop' : 'standard',
         riPrefixRules,
         invoicePrefix: String(fd.get('invoicePrefix') || 'HD').trim().toUpperCase() || 'HD',
         returnPrefix: String(fd.get('returnPrefix') || 'TH').trim().toUpperCase() || 'TH',
@@ -351,7 +361,7 @@
       db.settings.autoCheckUpdates = container.querySelector('#set-auto-check-upd').checked;
       await App.persist();
       if (SiPro.Updater) {
-        SiPro.Updater.openUpdateModal();
+        SiPro.Updater.openUpdateModal(null, true);
       }
     });
 

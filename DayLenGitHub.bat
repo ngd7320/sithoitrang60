@@ -35,17 +35,27 @@ if errorlevel 1 (
     echo [2/3] Tao tag phien ban %TAG_NAME%...
     git tag -a "%TAG_NAME%" -m "Si Thoi Trang 6.0 %TAG_NAME%"
 ) else (
-    echo [2/3] Tag %TAG_NAME% da ton tai.
+    echo [2/3] Cap nhat tag %TAG_NAME% ve ban moi nhat...
+    git tag -f -a "%TAG_NAME%" -m "Si Thoi Trang 6.0 %TAG_NAME%"
 )
 
 echo.
 echo [3/3] Dang day nhanh main va tag %TAG_NAME% len GitHub...
 echo   (Neu cua so "Sign in with your browser" bat len, hay bam dang nhap GitHub!)
 echo.
-git push -u origin main --tags
+git push -u origin main
 if errorlevel 1 (
     echo.
-    echo [CANH BAO] Day len GitHub chua thanh cong. Kiem tra ket noi mang hoac dang nhap GitHub.
+    echo [CANH BAO] Day nhanh main len GitHub chua thanh cong.
+    echo   - Kiem tra ket noi mang hoac dang nhap dung tai khoan GitHub ngd7320.
+    echo   - Neu kho GitHub da co san file README khoi tao, thu chay: git pull origin main --allow-unrelated-histories
+    pause
+    exit /b 1
+)
+git push origin "refs/tags/%TAG_NAME%" --force
+if errorlevel 1 (
+    echo.
+    echo [CANH BAO] Khong day duoc tag %TAG_NAME% len GitHub.
     pause
     exit /b 1
 )

@@ -29,6 +29,41 @@
     return U.inferPiecesPerRi(p.code, settings, false);
   }
 
+  function getDefaultPricingBase(db) {
+    return db && db.settings && db.settings.defaultPricingBase === 'shop' ? 'shop' : 'standard';
+  }
+
+  function buildCustomerPreviewHtml(db, tempProd, activeBase) {
+    const U = SiPro.Utils;
+    const D = SiPro.Discounts;
+    const cp = Number(tempProd.importPrice) || 0;
+    const sp = Number(tempProd.wholesalePrice) || 0;
+    if (cp <= 0 && sp <= 0) return '';
+
+    const customers = Array.isArray(db.customers) ? db.customers : [];
+    const sameBase = customers.filter((c) => (c.pricingBase || activeBase) === activeBase);
+    const otherBase = customers.filter((c) => (c.pricingBase || activeBase) !== activeBase);
+    const sampleCus = [...sameBase.slice(0, 2), ...otherBase.slice(0, 1)];
+
+    if (sampleCus.length > 0 && D && typeof D.resolveProductDiscount === 'function') {
+      const chips = sampleCus.map((c) => {
+        const res = D.resolveProductDiscount(db, c.id, tempProd, 1);
+        const tag = res.baseType === 'standard' ? 'Chuẩn' : 'Shop';
+        const diffTxt = res.label && res.label !== 'Giá shop' && res.label !== 'Giá chuẩn' ? ` (${res.label})` : '';
+        return `<span class="badge ${res.baseType === 'standard' ? 'badge-blue' : 'badge-teal'}" title="Nền ${tag}${U.escapeHtml(diffTxt)}">${U.escapeHtml(c.code)}: <strong>${U.formatNum(res.finalUnitPrice)}đ</strong></span>`;
+      });
+      return `<div class="price-cus-preview"><span class="text-muted" style="font-size:11.5px; align-self:center;">Bán thực tế cho khách:</span>${chips.join('')}</div>`;
+    }
+
+    if (activeBase === 'standard' && cp > 0) {
+      return `<div class="price-cus-preview"><span class="text-muted" style="font-size:11.5px;">VD áp từ Giá chuẩn:</span><span class="badge badge-blue">Khách +0đ: ${U.formatNum(cp)}đ</span><span class="badge badge-purple">Khách +2k: ${U.formatNum(cp + 2000)}đ</span><span class="badge badge-teal">Khách -1k: ${U.formatNum(Math.max(0, cp - 1000))}đ</span></div>`;
+    }
+    if (sp > 0) {
+      return `<div class="price-cus-preview"><span class="text-muted" style="font-size:11.5px;">VD trừ từ Giá shop:</span><span class="badge badge-teal">Khách -10k: ${U.formatNum(Math.max(0, sp - 10000))}đ</span><span class="badge badge-teal">Khách -12k: ${U.formatNum(Math.max(0, sp - 12000))}đ</span></div>`;
+    }
+    return '';
+  }
+
   function renderFashionTagsHtml(p, settings) {
     const U = SiPro.Utils;
     const parts = [];
@@ -77,6 +112,8 @@
     const U = SiPro.Utils;
     const db = App.db;
     const cfg = db.settings.pricingAutoFill || { enabled: true, mode: 'amount', value: 10000, roundStep: 1000, categoryRules: {} };
+    const baseMode = getDefaultPricingBase(db);
+    const isStdBase = baseMode === 'standard';
     const riRules = (db.settings && db.settings.riPrefixRules) || U.DEFAULT_RI_PREFIX_MAP;
 
     const allProducts = db.products || [];
@@ -146,13 +183,18 @@
       <!-- Thanh cài đặt Tự điền Giá chuẩn <-> Giá shop (ẩn gọn mặc định, mở khi bấm ⚙ Tự điền giá) -->
       <div class="autofill-bar ${uiState.showAutoFill ? '' : 'hidden'}" id="prod-autofill-panel">
         <div class="flex items-center gap-2" style="flex-wrap:wrap;">
+          <label class="font-bold" style="font-size:12px;">★ Giá gốc (+/- cho khách):</label>
+          <select class="select select-sm font-bold" id="af-base-mode" style="padding:4px 8px;">
+            <option value="standard" ${isStdBase ? 'selected' : ''}>Giá Chuẩn làm gốc (WINBO/SUMI)</option>
+            <option value="shop" ${!isStdBase ? 'selected' : ''}>Giá Shop làm gốc (YORI)</option>
+          </select>
           <label class="flex items-center gap-2 font-bold" style="cursor:pointer;">
             <input type="checkbox" id="af-enabled" ${cfg.enabled !== false ? 'checked' : ''} />
-            <span>⚡ Tự điền Giá shop ↔ Giá chuẩn khi nhập mẫu mới:</span>
+            <span>⚡ Tự điền giá còn lại:</span>
           </label>
           <select class="select select-sm" id="af-mode" style="padding:4px 8px;">
-            <option value="amount" ${cfg.mode === 'amount' ? 'selected' : ''}>Cộng tiền (đ/cái)</option>
-            <option value="percent" ${cfg.mode === 'percent' ? 'selected' : ''}>Cộng % lãi</option>
+            <option value="amount" ${cfg.mode === 'amount' ? 'selected' : ''}>Chênh lệch (đ/cái)</option>
+            <option value="percent" ${cfg.mode === 'percent' ? 'selected' : ''}>Chênh lệch (%)</option>
           </select>
           <input type="text" class="input input-sm num text-right font-bold" id="af-value" style="width:92px; padding:4px 8px;" value="${cfg.mode === 'percent' ? cfg.value : U.formatNum(cfg.value)}" />
           <select class="select select-sm" id="af-round" style="padding:4px 8px;" title="Làm tròn giá tự động">
@@ -173,9 +215,14 @@
         <div class="flex items-center justify-between gap-2 mb-2" style="flex-wrap:wrap;">
           <div class="font-bold" style="font-size:13.5px;">
             ⚡ Nhập nhanh mẫu quần áo mới
-            <span class="text-muted font-semibold" style="font-size:12px;">(Đầu 1..7 tự điền Cái/ri • Giá chuẩn ↔ Giá shop tự điền)</span>
+            <span class="text-muted font-semibold" style="font-size:12px;">(Chỉ cần nhập Mã, Tên &amp; ${isStdBase ? 'Giá chuẩn' : 'Giá shop'} — giá còn lại tự điền)</span>
           </div>
-          <span class="badge badge-teal" id="qa-rule-pill"></span>
+          <div class="flex items-center gap-2" style="flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-xs" id="btn-qa-switch-base" title="Đổi giá gốc dùng để khách +/- đi">
+              ★ Gốc: ${isStdBase ? 'Giá Chuẩn' : 'Giá Shop'} ⇄ Đổi
+            </button>
+            <span class="badge badge-teal" id="qa-rule-pill"></span>
+          </div>
         </div>
 
         <form id="form-quick-add" class="quick-add-grid">
@@ -199,17 +246,28 @@
             <label class="form-label">Cái / ri <span id="qa-ppr-tag" class="text-primary"></span></label>
             <input type="number" min="1" max="100" step="1" class="input input-sm num text-center font-bold" id="qa-ppr" value="8" />
           </div>
+          ${
+            isStdBase
+              ? `<div class="form-field price-primary-field">
+                  <label class="form-label">★ Giá chuẩn (GỐC) <span id="qa-cost-tag" class="text-primary"></span></label>
+                  <input type="text" class="input input-sm num text-right font-bold" id="qa-cost" placeholder="Nhập trước, VD: 87.000" />
+                </div>
+                <div class="form-field">
+                  <label class="form-label">Giá shop (tự tính) <span id="qa-shop-tag" class="text-primary"></span></label>
+                  <input type="text" class="input input-sm num text-right" id="qa-shop" placeholder="Tự điền: 98.000" />
+                </div>`
+              : `<div class="form-field price-primary-field">
+                  <label class="form-label">★ Giá shop (GỐC) <span id="qa-shop-tag" class="text-primary"></span></label>
+                  <input type="text" class="input input-sm num text-right font-bold" id="qa-shop" placeholder="Nhập trước, VD: 98.000" />
+                </div>
+                <div class="form-field">
+                  <label class="form-label">Giá chuẩn (tự suy) <span id="qa-cost-tag" class="text-primary"></span></label>
+                  <input type="text" class="input input-sm num text-right" id="qa-cost" placeholder="Tự điền: 87.000" />
+                </div>`
+          }
           <div class="form-field">
             <label class="form-label">Size / Ghi chú</label>
             <input type="text" class="input input-sm" id="qa-sizes" placeholder="Ri 8 (1-8), Nhí..." />
-          </div>
-          <div class="form-field">
-            <label class="form-label">Giá chuẩn / lấy <span id="qa-cost-tag" class="text-primary"></span></label>
-            <input type="text" class="input input-sm num text-right" id="qa-cost" placeholder="VD: 87.000" />
-          </div>
-          <div class="form-field">
-            <label class="form-label">Giá shop (đ) <span id="qa-shop-tag" class="text-primary"></span></label>
-            <input type="text" class="input input-sm num text-right font-bold" id="qa-shop" placeholder="VD: 98.000" required />
           </div>
           <div class="form-field">
             <label class="form-label">&nbsp;</label>
@@ -218,13 +276,13 @@
                 <span id="qa-img-ico">🖼</span>
                 <input type="file" id="qa-img-file" accept="image/*" class="hidden" />
               </label>
-              <button type="submit" class="btn btn-primary btn-sm">+ Lưu</button>
+              <button type="submit" class="btn btn-primary btn-sm flex-1">+ Lưu mẫu</button>
             </div>
           </div>
         </form>
         <div class="mt-2 flex items-center justify-between gap-2" style="font-size:12px; flex-wrap:wrap;">
-          <div id="qa-margin-live" class="text-muted">Nhập Mã hàng đầu <strong>1..7</strong> để tự điền số cái/ri. Gõ <strong>Giá chuẩn</strong> hoặc <strong>Giá shop</strong> để tự điền giá còn lại.</div>
-          <button type="button" class="btn btn-ghost btn-xs" id="btn-prod-add-full">Mở form đầy đủ (màu, chất liệu, Ctrl+V ảnh...)</button>
+          <div id="qa-margin-live" class="text-muted">Nhập Mã hàng đầu <strong>1..7</strong> để tự điền số cái/ri. Gõ <strong>${isStdBase ? 'Giá chuẩn' : 'Giá shop'}</strong> để tự điền giá còn lại.</div>
+          <button type="button" class="btn btn-ghost btn-xs" id="btn-prod-add-full">Mở form đầy đủ (cài giá gốc, màu, Ctrl+V ảnh...)</button>
         </div>
       </div>
 
@@ -302,8 +360,8 @@
                       <th>Tên quần áo • Thông tin</th>
                       <th style="width:88px;">Hãng</th>
                       <th class="text-center" style="width:78px;">Cái / ri</th>
-                      <th class="text-right" style="width:128px;">Giá chuẩn / lấy</th>
-                      <th class="text-right" style="width:146px;">Giá Shop (sửa nhanh)</th>
+                      <th class="text-right" style="width:136px;">${isStdBase ? 'Giá chuẩn ★ GỐC' : 'Giá chuẩn'}</th>
+                      <th class="text-right" style="width:148px;">${isStdBase ? 'Giá Shop (tự tính)' : 'Giá Shop ★ GỐC'}</th>
                       <th class="text-right" style="width:104px;">Chênh lệch</th>
                       <th class="text-right" style="width:148px;">Thao tác</th>
                     </tr>
@@ -366,17 +424,35 @@
       const rawVal = container.querySelector('#af-value').value;
       const val = mode === 'percent' ? Math.max(0, U.parseFloatSafe(rawVal, 0)) : Math.max(0, U.parseMoney(rawVal));
       const roundStep = parseInt(container.querySelector('#af-round').value, 10) || 0;
+      const nextBase = container.querySelector('#af-base-mode').value === 'shop' ? 'shop' : 'standard';
+      const baseChanged = nextBase !== getDefaultPricingBase(db);
 
+      db.settings.defaultPricingBase = nextBase;
       db.settings.pricingAutoFill = Object.assign({}, db.settings.pricingAutoFill, { enabled, mode, value: val, roundStep });
       await App.persist();
+      if (baseChanged) {
+        App.toast(`Đã chuyển giá gốc sang: ${nextBase === 'standard' ? 'Giá Chuẩn làm gốc (+/- theo khách)' : 'Giá Shop làm gốc (trừ CK theo khách)'}`, 'success');
+        renderProducts(container);
+        return;
+      }
       updateQaRulePill();
     };
 
+    container.querySelector('#af-base-mode').addEventListener('change', saveAutoFillSettings);
     container.querySelector('#af-enabled').addEventListener('change', saveAutoFillSettings);
     container.querySelector('#af-mode').addEventListener('change', saveAutoFillSettings);
     container.querySelector('#af-value').addEventListener('change', saveAutoFillSettings);
     container.querySelector('#af-round').addEventListener('change', saveAutoFillSettings);
     container.querySelector('#btn-af-cat-rules').addEventListener('click', () => openCategoryPricingRulesModal(brands));
+    const qaSwitchBtn = container.querySelector('#btn-qa-switch-base');
+    if (qaSwitchBtn) {
+      qaSwitchBtn.addEventListener('click', async () => {
+        db.settings.defaultPricingBase = getDefaultPricingBase(db) === 'standard' ? 'shop' : 'standard';
+        await App.persist();
+        App.toast(`Đã đổi giá gốc sang: ${db.settings.defaultPricingBase === 'standard' ? 'Giá Chuẩn làm gốc' : 'Giá Shop làm gốc'}`, 'info');
+        renderProducts(container);
+      });
+    }
 
     // ---------- Bind Inline Quick-Add Garment Dock ----------
     const qaCode = container.querySelector('#qa-code');
@@ -593,11 +669,18 @@
 
       const brand = (qaBrand.value.trim() || U.detectBrand(name, code)).toUpperCase();
       const piecesPerRi = Math.max(1, parseInt(qaPpr.value, 10) || U.inferPiecesPerRi(code, db.settings, false));
-      const costPrice = Math.max(0, U.parseMoney(qaCost.value));
+      let costPrice = Math.max(0, U.parseMoney(qaCost.value));
       let shopPrice = Math.max(0, U.parseMoney(qaShop.value));
+      if (costPrice <= 0 && shopPrice <= 0) {
+        App.toast('Vui lòng nhập ít nhất Giá chuẩn hoặc Giá shop (> 0đ)', 'error');
+        (isStdBase ? qaCost : qaShop).focus();
+        return;
+      }
       const rule = U.getPricingRule(db.settings, brand);
       if (shopPrice <= 0 && costPrice > 0 && rule.enabled) {
         shopPrice = U.calcShopPriceFromCost(costPrice, rule);
+      } else if (costPrice <= 0 && shopPrice > 0 && rule.enabled) {
+        costPrice = U.calcCostPriceFromShop(shopPrice, rule);
       }
 
       let finalImage = '';
@@ -627,7 +710,10 @@
 
       uiState.page = 1;
       await App.persist();
-      App.toast(`⚡ Đã lưu ${code} (${piecesPerRi} cái/ri • ${brand}) — Giá shop: ${U.formatVND(shopPrice)}`, 'success');
+      const savedPriceSummary = isStdBase
+        ? `Giá chuẩn: ${U.formatVND(costPrice)}${shopPrice > 0 ? ' • Giá shop: ' + U.formatVND(shopPrice) : ''}`
+        : `Giá shop: ${U.formatVND(shopPrice)}${costPrice > 0 ? ' • Giá chuẩn: ' + U.formatVND(costPrice) : ''}`;
+      App.toast(`⚡ Đã lưu ${code} (${piecesPerRi} cái/ri • ${brand}) — ${savedPriceSummary}`, 'success');
       renderProducts(container);
       const nextCodeEl = container.querySelector('#qa-code');
       if (nextCodeEl) nextCodeEl.focus();
@@ -700,21 +786,37 @@
         const pid = btn.dataset.recalcShop;
         const p = allProducts.find((x) => x.id === pid);
         if (!p) return;
-        if ((Number(p.importPrice) || 0) <= 0) {
-          App.toast('Hãy nhập Giá chuẩn cho mẫu này trước để tính tự động Giá shop', 'warning');
+        const curCost = Number(p.importPrice) || 0;
+        const curShop = Number(p.wholesalePrice) || 0;
+        if (curCost <= 0 && curShop <= 0) {
+          App.toast('Hãy nhập ít nhất Giá chuẩn hoặc Giá shop trước để tính tự động giá còn lại', 'warning');
           return;
         }
         const rule = U.getPricingRule(db.settings, getProductBrand(p));
-        p.wholesalePrice = U.calcShopPriceFromCost(p.importPrice, rule);
-        p.updatedAt = new Date().toISOString();
-        const shopInp = container.querySelector(`[data-inline-shop="${pid}"]`);
-        if (shopInp) {
-          shopInp.value = U.formatNum(p.wholesalePrice);
-          flashInput(shopInp);
+        const calcFromCost = (isStdBase && curCost > 0) || curShop <= 0;
+        if (calcFromCost) {
+          p.wholesalePrice = U.calcShopPriceFromCost(curCost, rule);
+          p.updatedAt = new Date().toISOString();
+          const shopInp = container.querySelector(`[data-inline-shop="${pid}"]`);
+          if (shopInp) {
+            shopInp.value = U.formatNum(p.wholesalePrice);
+            flashInput(shopInp);
+          }
+          refreshRowMargin(pid);
+          await App.persist();
+          App.toast(`⚡ Đã tính lại Giá shop ${p.code} từ Giá chuẩn → ${U.formatVND(p.wholesalePrice)}`, 'success');
+        } else {
+          p.importPrice = U.calcCostPriceFromShop(curShop, rule);
+          p.updatedAt = new Date().toISOString();
+          const costInp = container.querySelector(`[data-inline-cost="${pid}"]`);
+          if (costInp) {
+            costInp.value = U.formatNum(p.importPrice);
+            flashInput(costInp);
+          }
+          refreshRowMargin(pid);
+          await App.persist();
+          App.toast(`⚡ Đã suy lại Giá chuẩn ${p.code} từ Giá shop → ${U.formatVND(p.importPrice)}`, 'success');
         }
-        refreshRowMargin(pid);
-        await App.persist();
-        App.toast(`⚡ Đã tính lại Giá shop ${p.code} → ${U.formatVND(p.wholesalePrice)}`, 'success');
       });
     });
 
@@ -858,14 +960,25 @@
           <label class="form-label">Tên quần áo chung <span class="req">*</span></label>
           <input type="text" class="input" id="bs-base-name" placeholder="VD: BT cộc tay cổ tàu phối túi WB" />
         </div>
-        <div class="form-field">
-          <label class="form-label">Giá chuẩn gốc (đ/cái)</label>
-          <input type="text" class="input num text-right" id="bs-base-cost" placeholder="VD: 87.000" />
-        </div>
-        <div class="form-field">
-          <label class="form-label">Giá Shop gốc (đ/cái) <span class="req">*</span></label>
-          <input type="text" class="input num text-right font-bold" id="bs-base-shop" placeholder="VD: 98.000" />
-        </div>
+        ${
+          getDefaultPricingBase(db) === 'standard'
+            ? `<div class="form-field price-primary-field">
+                <label class="form-label">★ 1. Giá chuẩn gốc — GIÁ GỐC (đ/cái)</label>
+                <input type="text" class="input num text-right font-bold" id="bs-base-cost" placeholder="Nhập trước, VD: 87.000" />
+              </div>
+              <div class="form-field">
+                <label class="form-label">2. Giá Shop gốc (tự tính từ Giá chuẩn)</label>
+                <input type="text" class="input num text-right" id="bs-base-shop" placeholder="Tự điền: 98.000" />
+              </div>`
+            : `<div class="form-field price-primary-field">
+                <label class="form-label">★ 1. Giá Shop gốc — GIÁ GỐC (đ/cái)</label>
+                <input type="text" class="input num text-right font-bold" id="bs-base-shop" placeholder="Nhập trước, VD: 98.000" />
+              </div>
+              <div class="form-field">
+                <label class="form-label">2. Giá chuẩn gốc (tự suy từ Giá shop)</label>
+                <input type="text" class="input num text-right" id="bs-base-cost" placeholder="Tự điền: 87.000" />
+              </div>`
+        }
       </div>
 
       <div class="table-wrap mb-3" style="border:1px solid var(--border); border-radius:10px;">
@@ -950,7 +1063,12 @@
           if (rule.enabled && cp > 0) shopEl.value = U.formatNum(U.calcShopPriceFromCost(cp, rule));
           syncPreview();
         });
-        shopEl.addEventListener('input', syncPreview);
+        shopEl.addEventListener('input', () => {
+          const sp = Math.max(0, U.parseMoney(shopEl.value));
+          const rule = U.getPricingRule(db.settings, brandEl.value);
+          if (rule.enabled && sp > 0) costEl.value = U.formatNum(U.calcCostPriceFromShop(sp, rule));
+          syncPreview();
+        });
 
         presets.forEach((r, idx) => {
           modalEl.querySelector(`[data-bs-chk="${idx}"]`).addEventListener('change', (e) => {
@@ -969,10 +1087,10 @@
         modalEl.querySelector('#btn-bs-submit').addEventListener('click', async () => {
           const rawCode = baseCodeEl.value.trim().toUpperCase().replace(/^[1-7]/, '');
           const baseName = baseNameEl.value.trim();
-          const cost = Math.max(0, U.parseMoney(costEl.value));
-          const shop = Math.max(0, U.parseMoney(shopEl.value));
-          if (!rawCode || !baseName || shop <= 0) {
-            App.toast('Vui lòng nhập Mã gốc, Tên quần áo và Giá Shop gốc!', 'error');
+          let cost = Math.max(0, U.parseMoney(costEl.value));
+          let shop = Math.max(0, U.parseMoney(shopEl.value));
+          if (!rawCode || !baseName || (cost <= 0 && shop <= 0)) {
+            App.toast('Vui lòng nhập Mã gốc, Tên quần áo và ít nhất Giá chuẩn hoặc Giá shop!', 'error');
             return;
           }
           const picked = presets.filter((r) => r.checked);
@@ -981,6 +1099,9 @@
             return;
           }
           const brand = (brandEl.value.trim() || U.detectBrand(baseName, rawCode)).toUpperCase();
+          const rule = U.getPricingRule(db.settings, brand);
+          if (shop <= 0 && cost > 0 && rule.enabled) shop = U.calcShopPriceFromCost(cost, rule);
+          if (cost <= 0 && shop > 0 && rule.enabled) cost = U.calcCostPriceFromShop(shop, rule);
           let added = 0;
           let skipped = 0;
           for (const r of picked) {
@@ -1002,7 +1123,7 @@
               unit: 'Cái',
               supplier: brand !== 'KHÁC' ? brand : '',
               importPrice: cost > 0 ? Math.max(0, cost + r.delta) : 0,
-              wholesalePrice: Math.max(0, shop + r.delta),
+              wholesalePrice: shop > 0 ? Math.max(0, shop + r.delta) : 0,
               image: '',
               note: '',
               active: true,
@@ -1134,9 +1255,16 @@
 
     let currentImageUrl = editing ? editing.image || '' : '';
     let pendingDataUrl = null;
+    let activeBase = getDefaultPricingBase(db);
+    const hasExtraSeed = Boolean(
+      editing &&
+        (editing.image || editing.sizes || editing.colors || editing.supplier || editing.note || (editing.unit && editing.unit !== 'Cái'))
+    );
+    const initRule = U.getPricingRule(db.settings, defaultBrand);
 
     const bodyHtml = `
       <form id="form-product" class="form-grid">
+        <!-- 1. Thông tin cốt lõi (4 ô nhanh gọn) -->
         <div class="form-field">
           <label class="form-label">Mã hàng (Đầu 1..7 tự suy Cái/ri) <span class="req">*</span></label>
           <input type="text" class="input font-mono font-bold" id="pm-code" name="code" required value="${U.escapeHtml(defaultCode)}" placeholder="VD: 1BTWB401, 2BG2401, 5BTSM6273..." />
@@ -1144,82 +1272,144 @@
         <div class="form-field">
           <label class="form-label">Số Cái / Ri <span id="pm-ppr-auto" class="text-primary"></span></label>
           <input type="number" min="1" max="100" step="1" class="input num font-bold" id="pm-ppr" name="piecesPerRi" value="${defaultPpr}" />
-          <span class="form-hint">1→8, 2→6, 3→5, 4→4, 5→7, 6→10, 7→3 cái/ri</span>
+          <span class="form-hint">1→8 · 2→6 · 3→5 · 4→4 · 5→7 · 6→10 · 7→3 cái/ri</span>
         </div>
 
-        <div class="form-field form-full">
+        <div class="form-field">
           <label class="form-label">Tên quần áo <span class="req">*</span></label>
           <input type="text" class="input" id="pm-name" name="name" required value="${U.escapeHtml(seed.name || '')}" placeholder="VD: BT cộc tay cổ tàu phối túi WB..." />
         </div>
 
         <div class="form-field">
           <label class="form-label">Hãng / Dòng hàng</label>
-          <input type="text" class="input font-semibold" id="pm-brand" name="brand" list="dl-brands" value="${U.escapeHtml(defaultBrand)}" placeholder="SUMI, WINBO, RONI, SURI, YORI, LSM..." />
+          <input type="text" class="input font-semibold" id="pm-brand" name="brand" list="dl-brands" value="${U.escapeHtml(defaultBrand)}" placeholder="Tự nhận SUMI, WINBO, YORI..." />
           <datalist id="dl-brands">
             ${brands.map((b) => `<option value="${U.escapeHtml(b)}"></option>`).join('')}
           </datalist>
         </div>
 
-        <div class="form-field">
-          <label class="form-label">Đơn vị tính</label>
-          <input type="text" class="input" name="unit" list="dl-units" value="${U.escapeHtml(seed.unit || 'Cái')}" />
-          <datalist id="dl-units">
-            ${FASHION_UNITS.map((u) => `<option value="${u}"></option>`).join('')}
-          </datalist>
-        </div>
-
-        <div class="form-field">
-          <label class="form-label">Size / Mô tả Ri</label>
-          <input type="text" class="input" name="sizes" value="${U.escapeHtml(seed.sizes || '')}" placeholder="VD: Nhí 1-8, Đại 9-14..." />
-        </div>
-
-        <div class="form-field">
-          <label class="form-label">Màu sắc / Chất liệu</label>
-          <input type="text" class="input" name="colors" value="${U.escapeHtml(seed.colors || '')}" placeholder="VD: Đỏ, Vàng, Cotton..." />
-        </div>
-
-        <div class="form-field">
-          <label class="form-label">Giá Chuẩn / Giá lấy (đ/cái) <span id="pm-cost-auto" class="text-primary"></span></label>
-          <input type="text" class="input num" id="pm-cost-price" name="importPrice" value="${seed.importPrice ? U.formatNum(seed.importPrice) : ''}" placeholder="VD: 87.000" />
-        </div>
-
-        <div class="form-field">
-          <label class="form-label">Giá Shop (đ/cái) <span class="req">*</span> <span id="pm-shop-auto" class="text-primary"></span></label>
-          <input type="text" class="input num font-bold" id="pm-shop-price" name="wholesalePrice" required value="${seed.wholesalePrice ? U.formatNum(seed.wholesalePrice) : ''}" placeholder="VD: 98.000" />
-        </div>
-
+        <!-- 2. Khối cài đặt & nhập giá thông minh (cài ngay trong lúc thêm sản phẩm mới!) -->
         <div class="form-field form-full">
-          <div class="alert-banner alert-teal" style="margin-bottom:0; padding:8px 12px;" id="pm-margin-preview"></div>
-        </div>
-
-        <div class="form-field">
-          <label class="form-label">Xưởng / Nguồn hàng (tùy chọn)</label>
-          <input type="text" class="input" name="supplier" list="dl-suppliers" value="${U.escapeHtml(seed.supplier || '')}" placeholder="Tên xưởng/sạp..." />
-          <datalist id="dl-suppliers">
-            ${suppliers.map((s) => `<option value="${U.escapeHtml(s)}"></option>`).join('')}
-          </datalist>
-        </div>
-
-        <div class="form-field">
-          <label class="form-label">Ghi chú mẫu hàng</label>
-          <input type="text" class="input" name="note" value="${U.escapeHtml(seed.note || '')}" placeholder="Ghi chú riêng..." />
-        </div>
-
-        <div class="form-field form-full">
-          <label class="form-label">Ảnh mẫu quần áo (nếu có)</label>
-          <div class="image-upload-box" id="prod-img-dropzone">
-            <div class="prod-thumb prod-thumb-lg" id="prod-img-preview">
-              ${currentImageUrl ? `<img src="${U.escapeHtml(currentImageUrl)}" alt="Preview" />` : `<span class="text-muted" style="font-size:11px; text-align:center;">Chưa có ảnh</span>`}
-            </div>
-            <div class="flex-1">
-              <div class="flex gap-2 mb-2" style="flex-wrap:wrap;">
-                <label class="btn btn-outline btn-sm" style="cursor:pointer;">
-                  <span>Chọn ảnh mẫu từ máy</span>
-                  <input type="file" id="prod-img-file" accept="image/*" class="hidden" />
-                </label>
-                <button type="button" class="btn btn-soft-danger btn-sm ${currentImageUrl ? '' : 'hidden'}" id="btn-prod-img-clear">Xóa ảnh</button>
+          <div class="price-box-card">
+            <div>
+              <div class="form-label mb-1" style="margin-bottom:5px;">Chọn giá nào làm <strong>GIÁ GỐC</strong> để các khách hàng khác cộng (+) hoặc trừ (−) đi:</div>
+              <div class="pricing-mode-toggle" id="pm-base-toggle">
+                <button type="button" class="pricing-mode-btn ${activeBase === 'standard' ? 'active' : ''}" data-pm-base="standard">
+                  <span class="pm-title">★ Giá Chuẩn làm gốc (Khuyên dùng)</span>
+                  <span class="pm-sub">Nhập Giá Chuẩn trước → khách sỉ +/− theo Hãng/mức; Giá Shop tự cộng thêm</span>
+                </button>
+                <button type="button" class="pricing-mode-btn ${activeBase === 'shop' ? 'active' : ''}" data-pm-base="shop">
+                  <span class="pm-title">★ Giá Shop làm gốc (Kiểu YORI)</span>
+                  <span class="pm-sub">Nhập Giá Shop trước → khách sỉ trừ chiết khấu từ đây; Giá Chuẩn tự suy ngược</span>
+                </button>
               </div>
-              <div class="form-hint">Rất tiện khi copy ảnh mẫu từ Zalo/Facebook: chỉ cần bấm <strong>Ctrl+V</strong> ngay tại đây hoặc kéo thả ảnh vào khung!</div>
+            </div>
+
+            <div class="price-inputs-grid" id="pm-price-inputs">
+              <div class="form-field ${activeBase === 'standard' ? 'price-primary-field' : ''}" id="pm-cost-wrap" style="order:${activeBase === 'standard' ? 1 : 2};">
+                <label class="form-label" id="pm-cost-label">
+                  ${activeBase === 'standard' ? '1. Giá Chuẩn — GIÁ GỐC (đ/cái) <span class="req">*</span>' : '2. Giá Chuẩn / Giá lấy (tự suy)'}
+                  <span id="pm-cost-auto" class="text-primary"></span>
+                </label>
+                <div class="flex gap-1">
+                  <input type="text" class="input num text-right flex-1" id="pm-cost-price" name="importPrice" value="${seed.importPrice ? U.formatNum(seed.importPrice) : ''}" placeholder="VD: 87.000" />
+                  <button type="button" class="btn btn-outline btn-xs ${activeBase === 'standard' ? 'hidden' : ''}" id="btn-pm-recalc-cost" title="Tự suy lại Giá chuẩn từ Giá shop">⚡</button>
+                </div>
+              </div>
+
+              <div class="form-field ${activeBase === 'shop' ? 'price-primary-field' : ''}" id="pm-shop-wrap" style="order:${activeBase === 'shop' ? 1 : 2};">
+                <label class="form-label" id="pm-shop-label">
+                  ${activeBase === 'shop' ? '1. Giá Shop — GIÁ GỐC (đ/cái) <span class="req">*</span>' : '2. Giá Shop (tự tính để in HĐ)'}
+                  <span id="pm-shop-auto" class="text-primary"></span>
+                </label>
+                <div class="flex gap-1">
+                  <input type="text" class="input num text-right flex-1" id="pm-shop-price" name="wholesalePrice" value="${seed.wholesalePrice ? U.formatNum(seed.wholesalePrice) : ''}" placeholder="VD: 98.000" />
+                  <button type="button" class="btn btn-outline btn-xs ${activeBase === 'shop' ? 'hidden' : ''}" id="btn-pm-recalc-shop" title="Tự tính lại Giá shop từ Giá chuẩn">⚡</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cài đặt mức chênh lệch tự điền trực tiếp ngay tại đây -->
+            <div class="price-rule-inline">
+              <label class="flex items-center gap-1 font-semibold" style="cursor:pointer;">
+                <input type="checkbox" id="pm-af-enabled" ${initRule.enabled ? 'checked' : ''} />
+                <span>⚡ Tự tính giá còn lại:</span>
+              </label>
+              <select class="select" id="pm-af-mode" style="width:106px;">
+                <option value="amount" ${initRule.mode === 'amount' ? 'selected' : ''}>± VNĐ / cái</option>
+                <option value="percent" ${initRule.mode === 'percent' ? 'selected' : ''}>± % lãi</option>
+              </select>
+              <input type="text" class="input num text-right font-bold" id="pm-af-val" style="width:82px;" value="${initRule.mode === 'percent' ? initRule.value : U.formatNum(initRule.value)}" title="Mức chênh lệch giữa Giá chuẩn và Giá shop" />
+              <select class="select" id="pm-af-round" style="width:104px;" title="Làm tròn tự động">
+                <option value="0" ${Number(initRule.roundStep) === 0 ? 'selected' : ''}>Không tròn</option>
+                <option value="500" ${Number(initRule.roundStep) === 500 ? 'selected' : ''}>Tròn 500đ</option>
+                <option value="1000" ${Number(initRule.roundStep) === 1000 ? 'selected' : ''}>Tròn 1.000đ</option>
+                <option value="5000" ${Number(initRule.roundStep) === 5000 ? 'selected' : ''}>Tròn 5.000đ</option>
+              </select>
+              <span class="badge badge-gray" id="pm-af-scope-badge" style="margin-left:auto;"></span>
+            </div>
+
+            <div class="alert-banner alert-teal" style="margin-bottom:0; padding:8px 11px; display:block;" id="pm-margin-preview"></div>
+          </div>
+        </div>
+
+        <!-- 3. Thông tin mở rộng & Ảnh mẫu (thu gọn gọn gàng khi thêm mới để đỡ rối mắt) -->
+        <div class="form-field form-full">
+          <button type="button" class="btn btn-outline btn-xs" id="btn-pm-more-toggle" style="align-self:flex-start;">
+            ${hasExtraSeed ? '▾ Ẩn bớt thông tin phụ & Ảnh mẫu' : '▸ Thêm thông tin phụ (Size, Màu, Xưởng, Ghi chú) & Ảnh mẫu (Ctrl+V dán ảnh bất kỳ lúc nào)'}
+          </button>
+        </div>
+
+        <div class="form-full ${hasExtraSeed ? '' : 'hidden'}" id="pm-more-section">
+          <div class="form-grid">
+            <div class="form-field">
+              <label class="form-label">Đơn vị tính</label>
+              <input type="text" class="input" name="unit" list="dl-units" value="${U.escapeHtml(seed.unit || 'Cái')}" />
+              <datalist id="dl-units">
+                ${FASHION_UNITS.map((u) => `<option value="${u}"></option>`).join('')}
+              </datalist>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label">Size / Mô tả Ri</label>
+              <input type="text" class="input" name="sizes" value="${U.escapeHtml(seed.sizes || '')}" placeholder="VD: Nhí 1-8, Đại 9-14..." />
+            </div>
+
+            <div class="form-field">
+              <label class="form-label">Màu sắc / Chất liệu</label>
+              <input type="text" class="input" name="colors" value="${U.escapeHtml(seed.colors || '')}" placeholder="VD: Đỏ, Vàng, Cotton..." />
+            </div>
+
+            <div class="form-field">
+              <label class="form-label">Xưởng / Nguồn hàng (tùy chọn)</label>
+              <input type="text" class="input" name="supplier" list="dl-suppliers" value="${U.escapeHtml(seed.supplier || '')}" placeholder="Tên xưởng/sạp..." />
+              <datalist id="dl-suppliers">
+                ${suppliers.map((s) => `<option value="${U.escapeHtml(s)}"></option>`).join('')}
+              </datalist>
+            </div>
+
+            <div class="form-field form-full">
+              <label class="form-label">Ghi chú mẫu hàng</label>
+              <input type="text" class="input" name="note" value="${U.escapeHtml(seed.note || '')}" placeholder="Ghi chú riêng..." />
+            </div>
+
+            <div class="form-field form-full">
+              <label class="form-label">Ảnh mẫu quần áo (nếu có)</label>
+              <div class="image-upload-box" id="prod-img-dropzone">
+                <div class="prod-thumb prod-thumb-lg" id="prod-img-preview">
+                  ${currentImageUrl ? `<img src="${U.escapeHtml(currentImageUrl)}" alt="Preview" />` : `<span class="text-muted" style="font-size:11px; text-align:center;">Chưa có ảnh</span>`}
+                </div>
+                <div class="flex-1">
+                  <div class="flex gap-2 mb-2" style="flex-wrap:wrap;">
+                    <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+                      <span>Chọn ảnh mẫu từ máy</span>
+                      <input type="file" id="prod-img-file" accept="image/*" class="hidden" />
+                    </label>
+                    <button type="button" class="btn btn-soft-danger btn-sm ${currentImageUrl ? '' : 'hidden'}" id="btn-prod-img-clear">Xóa ảnh</button>
+                  </div>
+                  <div class="form-hint">Copy ảnh mẫu từ Zalo/Facebook rồi bấm <strong>Ctrl+V</strong> hoặc kéo thả vào khung!</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1234,7 +1424,7 @@
     let pasteHandler = null;
 
     App.openModal({
-      title: editing ? `Chỉnh sửa mẫu — ${editing.code}` : 'Thêm mẫu quần áo mới (Tự điền Cái/ri & Giá shop)',
+      title: editing ? `Chỉnh sửa mẫu — ${editing.code}` : 'Thêm mẫu quần áo mới',
       size: 'md',
       bodyHtml,
       footerHtml,
@@ -1249,26 +1439,181 @@
         const brandEl = modalEl.querySelector('#pm-brand');
         const shopEl = modalEl.querySelector('#pm-shop-price');
         const costEl = modalEl.querySelector('#pm-cost-price');
-        const costAutoTag = modalEl.querySelector('#pm-cost-auto');
-        const shopAutoTag = modalEl.querySelector('#pm-shop-auto');
+        const costWrap = modalEl.querySelector('#pm-cost-wrap');
+        const shopWrap = modalEl.querySelector('#pm-shop-wrap');
+        const costLabel = modalEl.querySelector('#pm-cost-label');
+        const shopLabel = modalEl.querySelector('#pm-shop-label');
+        const btnRecalcCost = modalEl.querySelector('#btn-pm-recalc-cost');
+        const btnRecalcShop = modalEl.querySelector('#btn-pm-recalc-shop');
+        const afEnabledEl = modalEl.querySelector('#pm-af-enabled');
+        const afModeEl = modalEl.querySelector('#pm-af-mode');
+        const afValEl = modalEl.querySelector('#pm-af-val');
+        const afRoundEl = modalEl.querySelector('#pm-af-round');
+        const afScopeBadge = modalEl.querySelector('#pm-af-scope-badge');
         const marginEl = modalEl.querySelector('#pm-margin-preview');
+        const moreBtn = modalEl.querySelector('#btn-pm-more-toggle');
+        const moreSection = modalEl.querySelector('#pm-more-section');
+
         let brandEdited = Boolean(editing);
+        let moreOpen = hasExtraSeed;
+
+        const setMoreOpen = (open) => {
+          moreOpen = Boolean(open);
+          moreSection.classList.toggle('hidden', !moreOpen);
+          moreBtn.textContent = moreOpen
+            ? '▾ Ẩn bớt thông tin phụ & Ảnh mẫu'
+            : '▸ Thêm thông tin phụ (Size, Màu, Xưởng, Ghi chú) & Ảnh mẫu (Ctrl+V dán ảnh bất kỳ lúc nào)';
+        };
+        moreBtn.addEventListener('click', () => setMoreOpen(!moreOpen));
+
+        const syncRuleControlsFromBrand = () => {
+          const rule = U.getPricingRule(db.settings, brandEl.value);
+          afEnabledEl.checked = rule.enabled;
+          afModeEl.value = rule.mode;
+          afValEl.value = rule.mode === 'percent' ? rule.value : U.formatNum(rule.value);
+          afRoundEl.value = String(rule.roundStep || 0);
+          afScopeBadge.textContent = rule.fromCategory
+            ? `Đang áp mức hãng ${rule.categoryName}`
+            : 'Mức chênh lệch chung';
+          afScopeBadge.className = `badge ${rule.fromCategory ? 'badge-purple' : 'badge-gray'}`;
+        };
+
+        const applyBaseModeUi = () => {
+          const isStd = activeBase === 'standard';
+          modalEl.querySelectorAll('[data-pm-base]').forEach((b) => {
+            b.classList.toggle('active', b.dataset.pmBase === activeBase);
+          });
+          costWrap.style.order = isStd ? '1' : '2';
+          shopWrap.style.order = isStd ? '2' : '1';
+          costWrap.classList.toggle('price-primary-field', isStd);
+          shopWrap.classList.toggle('price-primary-field', !isStd);
+          costLabel.innerHTML = `${isStd ? '1. Giá Chuẩn — GIÁ GỐC (đ/cái) <span class="req">*</span>' : '2. Giá Chuẩn / Giá lấy (tự suy)'} <span id="pm-cost-auto" class="text-primary"></span>`;
+          shopLabel.innerHTML = `${!isStd ? '1. Giá Shop — GIÁ GỐC (đ/cái) <span class="req">*</span>' : '2. Giá Shop (tự tính để in HĐ)'} <span id="pm-shop-auto" class="text-primary"></span>`;
+          btnRecalcCost.classList.toggle('hidden', isStd);
+          btnRecalcShop.classList.toggle('hidden', !isStd);
+        };
+
+        const setAutoTag = (which, txt) => {
+          const tagEl = modalEl.querySelector(which === 'cost' ? '#pm-cost-auto' : '#pm-shop-auto');
+          if (tagEl) tagEl.textContent = txt;
+        };
 
         const updateMargin = () => {
           const sp = Math.max(0, U.parseMoney(shopEl.value));
           const cp = Math.max(0, U.parseMoney(costEl.value));
           const ppr = Math.max(1, parseInt(pprEl.value, 10) || 1);
+          const brand = (brandEl.value.trim() || U.detectBrand(nameEl.value, codeEl.value)).toUpperCase();
+          const baseLabel = activeBase === 'standard' ? 'Giá Chuẩn' : 'Giá Shop';
+          const primaryVal = activeBase === 'standard' ? (cp || sp) : (sp || cp);
+
+          if (cp <= 0 && sp <= 0) {
+            marginEl.innerHTML = `<div><strong>Gợi ý:</strong> Gõ <strong>${baseLabel}</strong> (ô 1 bên trên) — phần mềm sẽ tự điền ô còn lại và hiển thị ngay giá bán thực tế cho từng khách sỉ!</div>`;
+            return;
+          }
+
+          const diff = sp - cp;
+          const summaryLine =
+            cp > 0 && sp > 0
+              ? `1 ri = <strong>${ppr} cái</strong> • Giá chuẩn: <strong>${U.formatVND(cp)}</strong> → Giá shop: <strong>${U.formatVND(sp)}</strong> • Chênh lệch: <strong class="${diff >= 0 ? 'text-success' : 'text-danger'}">${diff >= 0 ? '+' : ''}${U.formatNum(diff)}đ/cái</strong> (1 ri giá gốc = <strong>${U.formatVND(primaryVal * ppr)}</strong>)`
+              : `1 ri = <strong>${ppr} cái</strong> • ${baseLabel}: <strong>${U.formatVND(primaryVal)}/cái</strong> (1 ri = <strong>${U.formatVND(primaryVal * ppr)}</strong>)`;
+
+          const tempProd = {
+            id: editing ? editing.id : '__preview__',
+            code: codeEl.value.trim().toUpperCase() || '1TEST',
+            name: nameEl.value.trim() || 'Mẫu mới',
+            brand,
+            category: brand,
+            piecesPerRi: ppr,
+            unit: 'Cái',
+            importPrice: cp,
+            wholesalePrice: sp,
+          };
+          marginEl.innerHTML = `<div>${summaryLine}</div>${buildCustomerPreviewHtml(db, tempProd, activeBase)}`;
+        };
+
+        const recalcSecondaryFromPrimary = (forceEvenWhenEditing = false) => {
+          if (editing && !forceEvenWhenEditing) return;
           const rule = U.getPricingRule(db.settings, brandEl.value);
-          const ruleHint = rule.enabled
-            ? ` (⚡ Tự điền: ${rule.mode === 'amount' ? '+' + U.formatNum(rule.value) + 'đ' : '+' + rule.value + '%'})`
-            : '';
-          if (cp <= 0) {
-            marginEl.innerHTML = `1 ri = <strong>${ppr} cái</strong> • Giá shop: <strong>${U.formatVND(sp)}/cái</strong> (1 ri = <strong>${U.formatVND(sp * ppr)}</strong>) <span class="text-muted">${ruleHint}</span>`;
+          if (!rule.enabled) return;
+          if (activeBase === 'standard') {
+            const cp = Math.max(0, U.parseMoney(costEl.value));
+            if (cp > 0) {
+              shopEl.value = U.formatNum(U.calcShopPriceFromCost(cp, rule));
+              setAutoTag('shop', '⚡ tự tính');
+            }
           } else {
-            const diff = sp - cp;
-            marginEl.innerHTML = `1 ri = <strong>${ppr} cái</strong> • Giá chuẩn: <strong>${U.formatVND(cp)}</strong> → Giá shop: <strong>${U.formatVND(sp)}</strong> • Chênh lệch: <strong class="${diff >= 0 ? 'text-success' : 'text-danger'}">${diff >= 0 ? '+' : ''}${U.formatNum(diff)}đ/cái</strong>`;
+            const sp = Math.max(0, U.parseMoney(shopEl.value));
+            if (sp > 0) {
+              costEl.value = U.formatNum(U.calcCostPriceFromShop(sp, rule));
+              setAutoTag('cost', '⚡ tự suy');
+            }
           }
         };
+
+        modalEl.querySelectorAll('[data-pm-base]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const next = btn.dataset.pmBase === 'shop' ? 'shop' : 'standard';
+            if (next === activeBase) return;
+            activeBase = next;
+            db.settings.defaultPricingBase = activeBase;
+            await App.persist();
+            applyBaseModeUi();
+            updateMargin();
+            (activeBase === 'standard' ? costEl : shopEl).focus();
+          });
+        });
+
+        const saveInlineAutoFillRule = async () => {
+          const enabled = afEnabledEl.checked;
+          const mode = afModeEl.value === 'percent' ? 'percent' : 'amount';
+          const val = mode === 'percent' ? Math.max(0, U.parseFloatSafe(afValEl.value, 0)) : Math.max(0, U.parseMoney(afValEl.value));
+          const roundStep = parseInt(afRoundEl.value, 10) || 0;
+          const curBrand = brandEl.value.trim().toUpperCase();
+          const curRule = U.getPricingRule(db.settings, curBrand);
+
+          const nextAf = Object.assign({}, db.settings.pricingAutoFill, { enabled, roundStep });
+          nextAf.categoryRules = Object.assign({}, nextAf.categoryRules || {});
+          if (curRule.fromCategory && curBrand) {
+            nextAf.categoryRules[curBrand] = { mode, value: val };
+          } else {
+            nextAf.mode = mode;
+            nextAf.value = val;
+          }
+          db.settings.pricingAutoFill = nextAf;
+          await App.persist();
+          syncRuleControlsFromBrand();
+          recalcSecondaryFromPrimary(true);
+          updateMargin();
+        };
+
+        afEnabledEl.addEventListener('change', saveInlineAutoFillRule);
+        afModeEl.addEventListener('change', saveInlineAutoFillRule);
+        afValEl.addEventListener('change', saveInlineAutoFillRule);
+        afRoundEl.addEventListener('change', saveInlineAutoFillRule);
+
+        btnRecalcShop.addEventListener('click', () => {
+          const cp = Math.max(0, U.parseMoney(costEl.value));
+          if (cp <= 0) {
+            App.toast('Hãy nhập Giá chuẩn trước để tính Giá shop', 'warning');
+            return;
+          }
+          const rule = U.getPricingRule(db.settings, brandEl.value);
+          shopEl.value = U.formatNum(U.calcShopPriceFromCost(cp, rule));
+          setAutoTag('shop', '⚡ tự tính');
+          updateMargin();
+        });
+
+        btnRecalcCost.addEventListener('click', () => {
+          const sp = Math.max(0, U.parseMoney(shopEl.value));
+          if (sp <= 0) {
+            App.toast('Hãy nhập Giá shop trước để suy ra Giá chuẩn', 'warning');
+            return;
+          }
+          const rule = U.getPricingRule(db.settings, brandEl.value);
+          costEl.value = U.formatNum(U.calcCostPriceFromShop(sp, rule));
+          setAutoTag('cost', '⚡ tự suy');
+          updateMargin();
+        });
 
         codeEl.addEventListener('input', () => {
           if (!editing) {
@@ -1280,7 +1625,10 @@
           }
           if (!brandEdited) {
             const b = U.detectBrand(nameEl.value, codeEl.value);
-            if (b !== 'KHÁC') brandEl.value = b;
+            if (b !== 'KHÁC') {
+              brandEl.value = b;
+              syncRuleControlsFromBrand();
+            }
           }
           updateMargin();
         });
@@ -1288,7 +1636,10 @@
         nameEl.addEventListener('input', () => {
           if (!brandEdited) {
             const b = U.detectBrand(nameEl.value, codeEl.value);
-            if (b !== 'KHÁC') brandEl.value = b;
+            if (b !== 'KHÁC') {
+              brandEl.value = b;
+              syncRuleControlsFromBrand();
+            }
           }
         });
 
@@ -1299,39 +1650,38 @@
 
         brandEl.addEventListener('input', () => {
           brandEdited = true;
+          syncRuleControlsFromBrand();
           updateMargin();
         });
 
         costEl.addEventListener('input', () => {
-          costAutoTag.textContent = '';
+          setAutoTag('cost', '');
           const rule = U.getPricingRule(db.settings, brandEl.value);
           const cp = Math.max(0, U.parseMoney(costEl.value));
           if (!editing && rule.enabled && cp > 0) {
             shopEl.value = U.formatNum(U.calcShopPriceFromCost(cp, rule));
-            shopAutoTag.textContent = '⚡ tự điền';
+            setAutoTag('shop', '⚡ tự tính');
           }
           updateMargin();
         });
 
         shopEl.addEventListener('input', () => {
-          shopAutoTag.textContent = '';
+          setAutoTag('shop', '');
           const rule = U.getPricingRule(db.settings, brandEl.value);
           const sp = Math.max(0, U.parseMoney(shopEl.value));
           if (!editing && rule.enabled && sp > 0) {
             costEl.value = U.formatNum(U.calcCostPriceFromShop(sp, rule));
-            costAutoTag.textContent = '⚡ tự điền';
+            setAutoTag('cost', '⚡ tự suy');
           }
           updateMargin();
         });
 
         brandEl.addEventListener('change', () => {
-          const rule = U.getPricingRule(db.settings, brandEl.value);
-          if (!editing && rule.enabled && U.parseMoney(costEl.value) > 0) {
-            shopEl.value = U.formatNum(U.calcShopPriceFromCost(U.parseMoney(costEl.value), rule));
-            shopAutoTag.textContent = '⚡ tự điền';
-          }
+          syncRuleControlsFromBrand();
+          recalcSecondaryFromPrimary(false);
           updateMargin();
         });
+        syncRuleControlsFromBrand();
         updateMargin();
 
         const previewEl = modalEl.querySelector('#prod-img-preview');
@@ -1346,6 +1696,7 @@
             currentImageUrl = dataUrl;
             previewEl.innerHTML = `<img src="${dataUrl}" alt="Preview" />`;
             clearBtn.classList.remove('hidden');
+            setMoreOpen(true);
           } catch (err) {
             App.toast(err.message, 'error');
           }
@@ -1408,6 +1759,19 @@
 
           const brand = (String(fd.get('brand') || '').trim() || U.detectBrand(name, code)).toUpperCase();
           const piecesPerRi = Math.max(1, parseInt(fd.get('piecesPerRi'), 10) || U.inferPiecesPerRi(code, db.settings, false));
+          let importPrice = Math.max(0, U.parseMoney(fd.get('importPrice')));
+          let wholesalePrice = Math.max(0, U.parseMoney(fd.get('wholesalePrice')));
+          if (importPrice <= 0 && wholesalePrice <= 0) {
+            App.toast('Vui lòng nhập ít nhất Giá Chuẩn hoặc Giá Shop (> 0đ)', 'error');
+            (activeBase === 'standard' ? costEl : shopEl).focus();
+            return;
+          }
+          const rule = U.getPricingRule(db.settings, brand);
+          if (wholesalePrice <= 0 && importPrice > 0 && rule.enabled) {
+            wholesalePrice = U.calcShopPriceFromCost(importPrice, rule);
+          } else if (importPrice <= 0 && wholesalePrice > 0 && rule.enabled) {
+            importPrice = U.calcCostPriceFromShop(wholesalePrice, rule);
+          }
 
           const record = {
             code,
@@ -1420,8 +1784,8 @@
             colors: String(fd.get('colors') || '').trim(),
             material: String(editing ? editing.material || '' : '').trim(),
             supplier: String(fd.get('supplier') || '').trim(),
-            wholesalePrice: Math.max(0, U.parseMoney(fd.get('wholesalePrice'))),
-            importPrice: Math.max(0, U.parseMoney(fd.get('importPrice'))),
+            wholesalePrice,
+            importPrice,
             image: finalImage,
             note: String(fd.get('note') || '').trim(),
             active: true,

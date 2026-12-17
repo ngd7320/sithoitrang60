@@ -54,7 +54,8 @@ function Invoke-HttpFetchBytes {
     param([string]$Url, [int]$TimeoutMs = 20000)
     $req = [System.Net.HttpWebRequest]::Create($Url)
     $req.Method = 'GET'
-    $req.UserAgent = 'SiThoiTrang60-Updater/6.4'
+    $req.UserAgent = 'SiThoiTrang60-Updater/6.5'
+    $req.Accept = 'application/vnd.github+json, application/json, */*'
     $req.AllowAutoRedirect = $true
     $req.MaximumAutomaticRedirections = 10
     $req.Timeout = $TimeoutMs
@@ -64,7 +65,18 @@ function Invoke-HttpFetchBytes {
         $proxy.Credentials = [System.Net.CredentialCache]::DefaultNetworkCredentials
         $req.Proxy = $proxy
     }
-    $resp = $req.GetResponse()
+    try {
+        $resp = $req.GetResponse()
+    } catch [System.Net.WebException] {
+        $code = 0
+        if ($_.Exception.Response -is [System.Net.HttpWebResponse]) {
+            $code = [int]$_.Exception.Response.StatusCode
+        }
+        $msg = if ($code -gt 0) { "May chu cap nhat phan hoi loi HTTP $code" } else { "Khong ket noi duoc toi may chu cap nhat: " + $_.Exception.Message }
+        $ex = New-Object System.Exception($msg, $_.Exception)
+        $ex.Data['StatusCode'] = $code
+        throw $ex
+    }
     try {
         $stream = $resp.GetResponseStream()
         $ms = New-Object System.IO.MemoryStream
@@ -77,8 +89,8 @@ function Invoke-HttpFetchBytes {
 
 function Get-LocalVersionInfo {
     $fallback = @{
-        appName            = 'Sỉ Thời Trang 6.0'
-        version            = '6.4.0'
+        appName            = 'Si Thoi Trang 6.0'
+        version            = '6.5.0'
         buildDate          = ''
         channel            = 'stable'
         defaultManifestUrl = ''
@@ -236,24 +248,88 @@ try {
                     Send-TextResponse -Response $res -StatusCode 400 -ContentType 'application/json; charset=utf-8' -Text '{"ok":false,"error":"Chua cau hinh duong dan latest.json"}'
                     continue
                 }
-                $rawBytes = Invoke-HttpFetchBytes -Url $manifestUrl -TimeoutMs 18000
-                $remoteText = [System.Text.Encoding]::UTF8.GetString($rawBytes)
-                $remote = $remoteText | ConvertFrom-Json
+                $remote = $null
+                try {
+                    $rawBytes = Invoke-HttpFetchBytes -Url $manifestUrl -TimeoutMs 18000
+                    $remoteText = ([System.Text.Encoding]::UTF8.GetString($rawBytes)).TrimStart([char]0xFEFF)
+                    $remote = $remoteText | ConvertFrom-Json
+                } catch {
+                    $stCode = if ($_.Exception.Data -and $null -ne $_.Exception.Data['StatusCode']) { [int]$_.Exception.Data['StatusCode'] } else { 0 }
+                    if ($stCode -eq 404 -and ($manifestUrl -match '^https://github\.com/([^/]+)/([^/]+)/releases/latest/download/')) {
+                        $ghOwner = $Matches[1]
+                        $ghRepo = $Matches[2]
+                        try {
+                            $apiBytes = Invoke-HttpFetchBytes -Url ("https://api.github.com/repos/$ghOwner/$ghRepo/releases/latest") -TimeoutMs 15000
+                            $rel = ([System.Text.Encoding]::UTF8.GetString($apiBytes)).TrimStart([char]0xFEFF) | ConvertFrom-Json
+                            $rawTag = if ($rel.tag_name) { [string]$rel.tag_name } else { [string]$ver.version }
+                            $tagVer = $rawTag -replace '^[vV]', ''
+                            $zipAsset = @($rel.assets) | Where-Object { $_.name -match '\.zip$' } | Select-Object -First 1
+                            $exeAsset = @($rel.assets) | Where-Object { $_.name -match '\.exe$' } | Select-Object -First 1
+                            $resp = @{
+                                ok              = $true
+                                currentVersion  = $ver.version
+                                latestVersion   = $tagVer
+                                hasUpdate       = ((Compare-SemVer -A $tagVer -B $ver.version) -gt 0)
+                                buildDate       = if ($rel.published_at) { ([string]$rel.published_at).Substring(0, [Math]::Min(10, ([string]$rel.published_at).Length)) } else { '' }
+                                notes           = if ($rel.body) { @(([string]$rel.body).Substring(0, [Math]::Min(400, ([string]$rel.body).Length))) } else { @() }
+                                packageUrl      = if ($zipAsset) { [string]$zipAsset.browser_download_url } else { '' }
+                                installerUrl    = if ($exeAsset) { [string]$exeAsset.browser_download_url } else { '' }
+                                sha256          = ''
+                                canAutoUpdate   = $true
+                                connectedOnline = $true
+                            } | ConvertTo-Json -Depth 5 -Compress
+                            Send-TextResponse -Response $res -StatusCode 200 -ContentType 'application/json; charset=utf-8' -Text $resp
+                            continue
+                        } catch {
+                            $apiCode = if ($_.Exception.Data -and $null -ne $_.Exception.Data['StatusCode']) { [int]$_.Exception.Data['StatusCode'] } else { 0 }
+                            if ($apiCode -eq 404) {
+                                $repoPublic = $false
+                                try {
+                                    $repoBytes = Invoke-HttpFetchBytes -Url ("https://api.github.com/repos/$ghOwner/$ghRepo") -TimeoutMs 12000
+                                    if ($repoBytes -and $repoBytes.Length -gt 2) { $repoPublic = $true }
+                                } catch {}
+                                if ($repoPublic) {
+                                    $resp = @{
+                                        ok                  = $true
+                                        currentVersion      = $ver.version
+                                        latestVersion       = $ver.version
+                                        hasUpdate           = $false
+                                        releaseNotPublished = $true
+                                        connectedOnline     = $true
+                                        notes               = @('Da ket noi GitHub thanh cong, nhung chu phan mem chua dang ban phat hanh Release nao (can chay DayLenGitHub.bat).')
+                                        packageUrl          = ''
+                                        installerUrl        = ''
+                                        sha256              = ''
+                                        canAutoUpdate       = $true
+                                    } | ConvertTo-Json -Depth 5 -Compress
+                                    Send-TextResponse -Response $res -StatusCode 200 -ContentType 'application/json; charset=utf-8' -Text $resp
+                                    continue
+                                } else {
+                                    $errObj = @{ ok = $false; repoPrivateOrInvalid = $true; error = 'Khong truy cap duoc kho GitHub (co the kho dang de che do Rieng tu/Private hoac sai duong dan). Hay chuyen kho sang Public va chay DayLenGitHub.bat.' } | ConvertTo-Json -Compress
+                                    Send-TextResponse -Response $res -StatusCode 400 -ContentType 'application/json; charset=utf-8' -Text $errObj
+                                    continue
+                                }
+                            }
+                        }
+                    }
+                    throw
+                }
                 $latestVer = if ($remote.version) { [string]$remote.version } else { $ver.version }
                 $baseUri = [System.Uri]$manifestUrl
                 $pkgUrl = if ($remote.packageUrl) { (New-Object System.Uri($baseUri, [string]$remote.packageUrl)).AbsoluteUri } else { '' }
                 $instUrl = if ($remote.installerUrl) { (New-Object System.Uri($baseUri, [string]$remote.installerUrl)).AbsoluteUri } else { '' }
                 $resp = @{
-                    ok             = $true
-                    currentVersion = $ver.version
-                    latestVersion  = $latestVer
-                    hasUpdate      = ((Compare-SemVer -A $latestVer -B $ver.version) -gt 0)
-                    buildDate      = if ($remote.buildDate) { [string]$remote.buildDate } else { '' }
-                    notes          = if ($remote.notes) { @($remote.notes) } else { @() }
-                    packageUrl     = $pkgUrl
-                    installerUrl   = $instUrl
-                    sha256         = if ($remote.sha256) { [string]$remote.sha256 } else { '' }
-                    canAutoUpdate  = $true
+                    ok              = $true
+                    currentVersion  = $ver.version
+                    latestVersion   = $latestVer
+                    hasUpdate       = ((Compare-SemVer -A $latestVer -B $ver.version) -gt 0)
+                    buildDate       = if ($remote.buildDate) { [string]$remote.buildDate } else { '' }
+                    notes           = if ($remote.notes) { @($remote.notes) } else { @() }
+                    packageUrl      = $pkgUrl
+                    installerUrl    = $instUrl
+                    sha256          = if ($remote.sha256) { [string]$remote.sha256 } else { '' }
+                    canAutoUpdate   = $true
+                    connectedOnline = $true
                 } | ConvertTo-Json -Depth 5 -Compress
                 Send-TextResponse -Response $res -StatusCode 200 -ContentType 'application/json; charset=utf-8' -Text $resp
                 continue

@@ -87,7 +87,7 @@ function createAppServer(options) {
   function readVersionInfo() {
     const fallback = {
       appName: 'Sỉ Thời Trang 6.0',
-      version: '6.4.0',
+      version: '6.5.0',
       buildDate: '',
       channel: 'stable',
       defaultManifestUrl: '',
@@ -131,7 +131,10 @@ function createAppServer(options) {
       const req = client.get(
         parsed,
         {
-          headers: { 'User-Agent': 'SiThoiTrang60-Updater/6.4' },
+          headers: {
+            'User-Agent': 'SiThoiTrang60-Updater/6.5',
+            Accept: 'application/vnd.github+json, application/json, */*',
+          },
           timeout: 20000,
         },
         (res) => {
@@ -293,14 +296,14 @@ function createAppServer(options) {
         let remote;
         try {
           const rawBuf = await fetchRemoteBuffer(manifestUrl, 2 * 1024 * 1024);
-          remote = JSON.parse(rawBuf.toString('utf8'));
+          remote = JSON.parse(rawBuf.toString('utf8').replace(/^\uFEFF/, ''));
         } catch (fetchErr) {
           // Dự phòng: nếu latest.json trả về 404 (chưa phát hành tag có latest.json), hỏi GitHub Releases API để báo chính xác cho người dùng
           const ghMatch = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/releases\/latest\/download\//i.exec(manifestUrl);
           if (ghMatch && fetchErr && fetchErr.statusCode === 404) {
             try {
               const apiBuf = await fetchRemoteBuffer(`https://api.github.com/repos/${ghMatch[1]}/${ghMatch[2]}/releases/latest`, 1024 * 1024);
-              const rel = JSON.parse(apiBuf.toString('utf8'));
+              const rel = JSON.parse(apiBuf.toString('utf8').replace(/^\uFEFF/, ''));
               const tagVer = String(rel.tag_name || ver.version).replace(/^v/i, '');
               const zipAsset = (rel.assets || []).find((a) => /\.zip$/i.test(a.name));
               const exeAsset = (rel.assets || []).find((a) => /\.exe$/i.test(a.name));
@@ -319,18 +322,29 @@ function createAppServer(options) {
               });
             } catch (apiErr) {
               if (apiErr && apiErr.statusCode === 404) {
-                return sendJson(res, 200, {
-                  ok: true,
-                  currentVersion: ver.version,
-                  latestVersion: ver.version,
-                  hasUpdate: false,
-                  releaseNotPublished: true,
-                  connectedOnline: true,
-                  notes: ['Kho GitHub đã kết nối mạng, nhưng bạn chưa tạo bản phát hành Release nào (hãy chạy DayLenGitHub.bat).'],
-                  packageUrl: '',
-                  installerUrl: '',
-                  sha256: '',
-                  canAutoUpdate: true,
+                let repoPublic = false;
+                try {
+                  const repoBuf = await fetchRemoteBuffer(`https://api.github.com/repos/${ghMatch[1]}/${ghMatch[2]}`, 512 * 1024);
+                  repoPublic = repoBuf && repoBuf.length > 2;
+                } catch (_) {}
+                if (repoPublic) {
+                  return sendJson(res, 200, {
+                    ok: true,
+                    currentVersion: ver.version,
+                    latestVersion: ver.version,
+                    hasUpdate: false,
+                    releaseNotPublished: true,
+                    connectedOnline: true,
+                    notes: ['Kho GitHub đã kết nối mạng, nhưng chủ phần mềm chưa đăng bản phát hành Release nào (cần chạy DayLenGitHub.bat).'],
+                    packageUrl: '',
+                    installerUrl: '',
+                    sha256: '',
+                    canAutoUpdate: true,
+                  });
+                }
+                return sendJson(res, 400, {
+                  ok: false,
+                  error: 'Không truy cập được kho GitHub (có thể kho đang để chế độ Riêng tư/Private hoặc sai đường dẫn). Hãy chuyển kho GitHub sang Public và chạy DayLenGitHub.bat.',
                 });
               }
             }

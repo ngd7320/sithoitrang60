@@ -714,6 +714,86 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 .form-label .req { color: var(--red); }
 .form-hint { font-size: 11.5px; color: var(--text-muted); }
 
+/* ---------- Smart Pricing Block (Add/Edit Product) ---------- */
+.price-box-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pricing-mode-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.pricing-mode-btn {
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border-radius: 9px;
+  padding: 7px 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pricing-mode-btn:hover { border-color: var(--primary); color: var(--text-main); }
+.pricing-mode-btn.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  box-shadow: 0 0 0 2px rgba(219, 39, 119, 0.14);
+}
+.pricing-mode-btn .pm-title { font-size: 12.5px; font-weight: 800; }
+.pricing-mode-btn .pm-sub { font-size: 11px; opacity: 0.85; line-height: 1.25; }
+.price-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.price-primary-field .input {
+  border-color: var(--primary);
+  border-width: 1.5px;
+  font-weight: 800;
+  font-size: 15px;
+  background: var(--bg-surface);
+}
+.price-primary-field .form-label {
+  color: var(--primary-text);
+  font-weight: 800;
+}
+.price-rule-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-strong);
+  font-size: 12px;
+}
+.price-rule-inline .input,
+.price-rule-inline .select {
+  padding: 4px 7px;
+  font-size: 12px;
+  min-width: 0;
+}
+.price-cus-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+@media (max-width: 640px) {
+  .pricing-mode-toggle, .price-inputs-grid { grid-template-columns: 1fr; }
+}
+
 /* ---------- Badges & Pills ---------- */
 .badge {
   display: inline-flex;

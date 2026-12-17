@@ -54,6 +54,7 @@
         '6': 10,
         '7': 3,
       },
+      defaultPricingBase: 'standard', // 'standard' (Giá Chuẩn làm gốc +/- cho khách) | 'shop' (Giá Shop làm gốc trừ CK)
       pricingAutoFill: {
         enabled: true,
         mode: 'amount', // 'amount' (+VNĐ) | 'percent' (+%)

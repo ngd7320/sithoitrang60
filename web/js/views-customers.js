@@ -222,7 +222,8 @@
 
     const editing = customerId ? db.customers.find((c) => c.id === customerId) : null;
     const defaultCode = editing ? editing.code : U.nextCode('KH', db.customers, 'code', 3);
-    const initBase = editing && editing.pricingBase === 'standard' ? 'standard' : 'shop';
+    const defaultBase = db.settings && db.settings.defaultPricingBase === 'shop' ? 'shop' : 'standard';
+    const initBase = editing ? (editing.pricingBase === 'standard' ? 'standard' : 'shop') : defaultBase;
     const initDefType = editing && editing.defaultDiscountType === 'percent' ? 'percent' : 'amount';
     const initDefVal = editing ? Number(editing.defaultDiscount) || 0 : 0;
     const initBrandAdj = Object.assign({}, (editing && editing.brandAdjustments) || {});

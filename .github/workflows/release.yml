@@ -33,7 +33,7 @@ jobs:
             $vj = Get-Content -LiteralPath "version.json" -Raw -Encoding UTF8 | ConvertFrom-Json
             $ver = [string]$vj.version
           }
-          Write-Host "Building Sỉ Thời Trang 6.0 v$ver (OTA BaseUrl: $baseUrl)"
+          Write-Host "Building Si Thoi Trang 6.0 v$ver (OTA BaseUrl: $baseUrl)"
           & ".\scripts\dong-goi-exe.ps1" -Version $ver -BaseUrl $baseUrl -NoExplorer
           "RELEASE_TAG=v$ver" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
